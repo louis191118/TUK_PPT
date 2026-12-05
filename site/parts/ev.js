@@ -1,5 +1,5 @@
 // ev-anatomy 실제 페이지 임베드. 1920×1080 iframe을 축소하고, 단계는 postMessage(reveal.js API)로 넘긴다.
-// mount(el, opts) → { go(i, progress, hold), setStep(i), link(pinEl), preload(), unload(), cover(on, delayMs), get index, ready: Promise, destroy }
+// mount(el, opts) → { go(i, progress, hold), setStep(i), link(pinEl), preload(), unload(), prewarm(on), cover(on, delayMs), get index, ready: Promise, destroy }
 //   빠른 스크롤: cover(true) 로 iframe 을 포스터로 덮고 go(i, p, true)(hold) 로 단계만 따라간다(명령 안 보냄).
 //   멈추면 go(i) 로 마지막 단계 하나만 보내고 cover(false, 전환 시간) → 3D 전환이 끝난 뒤 live 로 페이드
 //   opts.manual = true 면 스스로 미리 불러오지 않는다(페이지가 preload()/unload() 로 수명을 정한다: 무거운 3D 는 한 번에 하나)
@@ -13,7 +13,7 @@
 //    그래서 load 뒤 settle(3500ms) + 화면에 들어온 뒤 visibleFor(2500ms)를 기다린다. 그동안은 포스터가 보인다. 측정상 3D는 load 뒤 2~3초에 나타난다(다른 iframe과 겹치면 더 늦다). 그동안 들어온 단계는 마지막 것만 적용한다.
 import { css, h, esc, watch, fit } from './util.js';
 
-export const VER = '20261205c'; // ev.css 캐시 깨기용. 고치면 올린다
+export const VER = '20261205d'; // ev.css 캐시 깨기용. 고치면 올린다
 export const STATES = ['외관', '투시', '분해', '배터리', '구동', '충전', '열관리', '섀시', '조립'];
 const IMG = new URL('../img/', import.meta.url).href;
 const ORIGIN = 'https://ev-anatomy-eight.vercel.app';
@@ -152,9 +152,24 @@ export function mount(el, opts = {}) {
   let gen = 0;
   ifr.addEventListener('load', () => { const g = gen; if (ifr.getAttribute('src') === 'about:blank') return; setTimeout(() => {
     if (dead || g !== gen) return;
-    loaded = true; clearTimeout(failT); el.classList.remove('fail'); tryReady();
+    loaded = true; clearTimeout(failT); el.classList.remove('fail'); prime(); tryReady();
   }, o.settle); if (ph === 'req' || ph === 'idle') setPhase('settle', o.settle); });
-  offs.push(watch(stage, (v) => { if (v && !inView) visSince = performance.now(); inView = v; tryReady(); }, 0.05));
+  offs.push(watch(stage, (v) => { if (v && !inView && !warmOn) visSince = performance.now(); if (v) setWarm(false); inView = v; tryReady(); }, 0.05));
+  /** 도착 전에 미리 그리게 한다. 화면 밖 iframe 은 브라우저가 그리지 않으므로, 잠깐 화면 안(보이지 않는 자리)에 두어 3D 가 첫 그림까지 끝내게 한다.
+   *  판이 실제로 화면에 들어오면 제자리로 돌아가고, 미리 그린 시간만큼 기다림(visibleFor)이 줄어든다 */
+  let warmOn = false;
+  const setWarm = (on) => { warmOn = on; el.classList.toggle('warm', on); if (!on) ifr.style.translate = ''; };
+  // 화면 왼쪽 위에 오도록 옮긴다(스크롤할 때마다 다시 맞춘다). 투명한 채라 보이지 않는다
+  const place = () => { const r = ifr.getBoundingClientRect(), [x, y] = (ifr.style.translate || '0 0').split(' ').map((v) => parseFloat(v) || 0); ifr.style.translate = `${Math.round(x - r.left)}px ${Math.round(y - r.top)}px`; };
+  const prime = () => { if (warmOn && loaded && !ok) { ok = true; sentAt = performance.now(); send(true); } };
+  const prewarm = (on) => {
+    if (dead || (on && (inView || el.classList.contains('ready')))) return;
+    if (on && warmOn) { place(); return; }
+    if (on === warmOn) return;
+    const cur = ifr.getAttribute('src'); if (on && (!cur || cur === 'about:blank')) return;   // 아직 불러오기 전이면 할 일이 없다
+    if (on) visSince = performance.now();
+    setWarm(on); if (on) place(); prime();
+  };
 
   if (!o.manual) offs.push(watch(el, (v) => v && preload(), 0, o.lazyMargin));
   /** iframe 을 비워 3D 를 멈춘다(포스터로 돌아감). 다시 preload() 하면 처음부터 불러온다 */
@@ -162,7 +177,7 @@ export function mount(el, opts = {}) {
     const cur = ifr.getAttribute('src');
     if (!cur || cur === 'about:blank') return;
     gen++; clearTimeout(failT); clearTimeout(visT);
-    ok = false; loaded = false; sent = null;
+    ok = false; loaded = false; sent = null; setWarm(false);
     el.classList.remove('ready', 'fail');
     clearTimeout(pillT); pill.classList.remove('done', 'gone'); shownPct = -1; setPhase('idle');
     ifr.src = 'about:blank';
@@ -195,7 +210,7 @@ export function mount(el, opts = {}) {
     root: el, iframe: ifr, ready, names: o.names,
     get index() { return want; },
     /** i: 0~8. progress(선택): 스크롤 진행 0~9 — 막대를 연속으로 채운다 */
-    go, setStep: (i) => go(i), preload, unload, cover,
+    go, setStep: (i) => go(i), preload, unload, prewarm, cover,
     get live() { return ok; },
     /** Motion 라이브러리 [data-pin][data-steps="9"] 요소의 m:step 이벤트에 묶는다 */
     link(pinEl) { const f = (e) => go(e.detail.index); pinEl.addEventListener('m:step', f); offs.push(() => pinEl.removeEventListener('m:step', f)); },
