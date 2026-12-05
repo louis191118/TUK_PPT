@@ -129,7 +129,7 @@ export default async function (dk) {
 
   const P3 = (P, r) => P.filter((_, i) => i % 2 === 0).map((p) => dk.r4([p.x, r + 0.03, p.z]));
   dk.writeJSON(`${OUT}/${NAME}.json`, {
-    _about: '도식 도시(실제 도로 아님). three.js 좌표(Y-up). KPU_PPT scripts/3d/route-city.mjs가 만든다(deck.mjs build3d). 손으로 고치지 않는다.',
+    _about: '도식 도시(실제 도로 아님). three.js 좌표(Y-up). TUK_PPT scripts/3d/route-city.mjs가 만든다(deck.mjs build3d). 손으로 고치지 않는다.',
     camera: dk.cameraJSON(cam, TARGET, RES),
     markers: { origin: { position: dk.r4(ORIGIN.toArray()), top: dk.r4([ORIGIN.x, 0.2, ORIGIN.z]) },
       destination: { position: dk.r4(DEST.toArray()), pin_top: dk.r4([head.x, head.y + 0.6, head.z]) } },

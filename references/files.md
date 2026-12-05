@@ -6,8 +6,9 @@ deck/
 ├─ brief.md            주제·청중·시간·채점 기준·정본·사용자 결정 값
 ├─ decisions.md        사용자 결정 원문 기록 (날짜 [단계] "말 그대로" → 반영)
 ├─ deck.json           제목·언어·테마·시간 제한·장 순서 (기계가 읽는 정본)
+├─ pptx/               PPT 내보내기 결과(<제목>.pptx · media/ 조각 · .rec/ 녹화 프레임 — .rec은 지워도 됨)
 ├─ outline.md          장별 설명 목적 표 (사람이 읽는 정본)
-├─ research/           plan.md(하위 질문) + 질문별 조사 노트
+├─ research/           plan.md(하위 질문) + 질문별 조사 노트 + canon.md(기존 기획서 요약, 있을 때)
 ├─ evidence/           질문별 근거 장부 *.json (`_`로 시작하면 무시)
 ├─ assets.json         에셋 장부 (사진·지도 데이터·화면·글꼴·참고 사례, references/assets.md)
 ├─ slides/             장별 기획 <slug>.md
@@ -34,6 +35,7 @@ deck/
 }
 ```
 `slides` 순서가 장 순서다. 장 번호는 여기서 자동으로 매긴다.
+선택 키 `pptx`: PPT 내보내기에서 덱마다 다른 것(계속 흐르는 칸·화면 속 앱·팝업 쪽·작성자). 형식은 [stages/pptx.md](stages/pptx.md).
 
 ## evidence/<질문-slug>.json
 ```json
@@ -129,7 +131,7 @@ updated: 2026-11-17
 ## 지금
 outline 초안 작성 중. O1 승인 대기.
 ## 다음
-사용자 승인 → /kpu-ppt design
+사용자 승인 → /tuk-ppt design
 ## 열린 문제
 - 발표자 이름 미정
 ```

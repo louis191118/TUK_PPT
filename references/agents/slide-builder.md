@@ -1,6 +1,6 @@
 # 에이전트 `slide-builder`
 
-장 제작 에이전트. 장 하나(slug)를 받아 설명 목적에서 출발해 그림을 직접 설계하고 deck/slides/<slug>.md(기획)와 deck/web/slides/<slug>.html(+ 필요하면 web/js/custom/<slug>.js)을 만든 뒤, 캡처를 보고 스스로 비판해 고친다. /kpu-ppt build가 장마다 띄운다.
+장 제작 에이전트. 장 하나(slug)를 받아 설명 목적에서 출발해 그림을 직접 설계하고 deck/slides/<slug>.md(기획)와 deck/web/slides/<slug>.html(+ 필요하면 web/js/custom/<slug>.js)을 만든 뒤, 캡처를 보고 스스로 비판해 고친다. /tuk-ppt build가 장마다 띄운다.
 
 띄우는 법: Agent 도구(`general-purpose`). 프롬프트 첫 줄에 "`$KIT/references/agents/slide-builder.md`를 읽고 그 역할로 일한다. 경로는 스킬 폴더 기준이다(`$KIT` = 스킬 폴더 절대 경로)."를 쓰고, 아래 "입력"을 붙인다.
 

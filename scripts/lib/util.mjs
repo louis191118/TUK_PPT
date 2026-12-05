@@ -31,7 +31,7 @@ export function findDeck(opt = {}) {
 }
 export function needDeck(opt) {
   const d = findDeck(opt);
-  if (!d) { console.error('deck 폴더를 찾지 못했다. /kpu-ppt init 먼저, 또는 --deck <경로>'); process.exit(2); }
+  if (!d) { console.error('deck 폴더를 찾지 못했다. /tuk-ppt init 먼저, 또는 --deck <경로>'); process.exit(2); }
   return d;
 }
 

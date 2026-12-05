@@ -46,7 +46,7 @@ article.chosen h3{color:var(--c-accent-text)} h3{font-size:20px;margin:12px 0 4p
 p{margin:4px 0;font-size:16px;line-height:1.45} .thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px} .thumbs img{aspect-ratio:16/9} .meta{color:var(--c-text-3);font-size:14px} .link{word-break:break-all}
 </style></head><body>
 <h1>에셋 후보</h1><p class="lead">장마다 후보를 보고 고른다. 고른 것은 assets.json에서 status를 chosen으로 바꾼다.</p>
-${[...groups.entries()].map(([k, list]) => `<h2>${esc(k)}</h2><div class="row">${list.map(card).join('\n')}</div>`).join('\n') || '<p>후보 없음. /kpu-ppt assets로 조사한다.</p>'}
+${[...groups.entries()].map(([k, list]) => `<h2>${esc(k)}</h2><div class="row">${list.map(card).join('\n')}</div>`).join('\n') || '<p>후보 없음. /tuk-ppt assets로 조사한다.</p>'}
 </body></html>`;
   const file = path.join(dir, 'index.html');
   fs.writeFileSync(file, html);

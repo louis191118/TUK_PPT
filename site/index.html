@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko" data-scroll-offset="0">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TUK_PPT — 주제만 말하면 발표 덱 완성</title>
+<meta name="description" content="조사부터 3D까지, Claude Code 스킬 하나가 맡아요.">
+<link rel="preload" href="fonts/Pretendard-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Pretendard-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Pretendard-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/hero/slides/ev-0.webp" fetchpriority="high">
+<link rel="preconnect" href="https://ev-anatomy-eight.vercel.app" crossorigin>
+<link rel="stylesheet" href="fonts/pretendard.css">
+<link rel="stylesheet" href="parts/motion.css">
+<link rel="stylesheet" href="parts/hero.css">
+<link rel="stylesheet" href="style.css">
+<script>
+/* 화면 맞춤: 기준 무대 1440×900 을 비율 유지로 화면에 맞춘다(--s 배율, --sw·--sh 무대 크기). 세로 화면·작은 창은 기존 흐름 */
+(function () {
+  var R = document.documentElement, W = 1440, H = 900, MIN = 0.8;
+  function fit() {
+    var iw = innerWidth, ih = innerHeight, on = iw / ih >= 1 && iw >= 760 && ih >= 520;
+    R.classList.toggle('fit', on);
+    if (!on) return;
+    var s = Math.max(MIN, Math.min(iw / W, ih / H));
+    R.style.setProperty('--s', s.toFixed(5));
+    R.style.setProperty('--sw', Math.min(W, Math.floor(iw / s)));
+    R.style.setProperty('--sh', Math.min(H, Math.floor(ih / s)));
+  }
+  fit(); addEventListener('resize', fit);
+})();
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "./deck/vendor/three/three.module.min.js",
+  "three/addons/utils/": "./deck/vendor/three/addons/",
+  "three/addons/geometries/": "./deck/vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+
+<header class="bar">
+  <div class="cap">
+    <a class="logo" href="#top"><i aria-hidden="true"></i>TUK_PPT</a>
+    <nav class="nav" data-nav aria-label="섹션">
+      <span class="nav-pill" data-nav-pill aria-hidden="true"></span>
+      <a href="#examples">예시</a>
+      <a href="#use">사용법</a>
+    </nav>
+    <div class="cap-r">
+      <a class="gh" href="https://github.com/louis191118/TUK_PPT" target="_blank" rel="noopener">GitHub</a>
+      <a class="cta" href="#use">설치하기</a>
+    </div>
+    <i class="prog" data-nav-progress aria-hidden="true"></i>
+  </div>
+</header>
+
+<main>
+
+<!-- ① 메인 「펼쳐지는 덱」(parts/hero.js, Cycles 시퀀스): 비주얼이 화면 전체를 깔고 글은 왼쪽 위에 얹는다 -->
+<section class="hx" id="top">
+  <div class="hx-art" data-hero aria-hidden="true"></div>
+  <div class="hx-copy">
+    <h1 class="hx-h is-beat"><span class="l1"><span>주제만 말하면</span></span><span class="l2"><span>발표 덱 완성</span></span></h1>
+    <div class="hx-rest">
+      <p class="hx-sub" data-reveal="up" data-delay=".3">조사부터 3D까지, Claude Code 스킬 하나가 맡아요.</p>
+      <div class="hx-get get" data-reveal="up" data-delay=".42">
+        <div class="tabs" role="tablist" aria-label="설치 방법">
+          <button role="tab" aria-selected="true" data-ps="›" data-cmd="이 저장소를 내 Claude Code 스킬로 설치해 줘: https://github.com/louis191118/TUK_PPT">앱에 부탁하기</button>
+          <button role="tab" aria-selected="false" data-ps="$" data-cmd="git clone https://github.com/louis191118/TUK_PPT.git ~/.claude/skills/tuk-ppt">터미널</button>
+        </div>
+        <div class="cmd">
+          <span class="ps" aria-hidden="true">›</span>
+          <code class="cmd-t">이 저장소를 내 Claude Code 스킬로 설치해 줘: https://github.com/louis191118/TUK_PPT</code>
+          <button class="cp" type="button">복사하기</button>
+        </div>
+      </div>
+      <div class="hx-btns" data-reveal="up" data-delay=".54">
+        <a class="btn" href="#examples">예시 보기</a>
+        <a class="btn line" href="#use">설치하기</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ② 예시 (a) ev-anatomy -->
+<section class="ev-sec" id="examples" data-pin="3.2" data-steps="9">
+  <div class="pinbox" data-pin-sticky>
+    <div class="stage">
+    <div class="fitw">
+      <div class="head">
+        <h2 data-reveal="words">브라우저에서 바로 돌아가는<br><span class="dim">3D 장면</span></h2>
+        <p class="lead" data-reveal="up" data-delay=".2">스킬이 목표로 삼는 3D 수준이에요. 직접 스크롤해 보세요.</p>
+      </div>
+      <div id="ev" class="ev"></div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- ② 예시 (b) 숨길 3D 장 세 장: 판 하나에서 스크롤로 6단계가 넘어간다. 단계 목록은 main.js 의 GROUPS -->
+<section class="more" id="more" data-pin="2.2" data-steps="6">
+  <div class="pinbox" data-pin-sticky>
+    <div class="stage">
+    <div class="fitw">
+      <div class="head heads">
+        <div class="hd on" data-g="b">
+          <h2>실제 발표 무대에 올린<br><span class="dim">3D 장면 세 장</span></h2>
+          <p class="lead">이 스킬이 처음 나온 실제 발표예요. 경로가 그려지고 숫자가 올라가요.</p>
+        </div>
+      </div>
+      <div class="reel">
+        <div class="reel-stage"></div>
+        <ol class="reel-bar" aria-hidden="true"></ol>
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 사용법: 챕터 4개(설치 · 주제 입력 · 수정 · 배포) = 4화면. 재현 창·티노는 하나를 챕터마다 다시 쓴다. 챕터 문구는 main.js 의 USE -->
+<section class="use" id="use" data-pin="4" data-steps="4">
+  <div class="pinbox use-pin" data-pin-sticky>
+  <div class="stage use-st">
+    <div class="use-l">
+      <nav class="toc" aria-label="사용법 목차">
+        <button type="button" data-goto-step="0" class="on">설치</button>
+        <button type="button" data-goto-step="1">주제 입력</button>
+        <button type="button" data-goto-step="2">수정</button>
+        <button type="button" data-goto-step="3">배포</button>
+      </nav>
+      <ol class="follow" aria-live="polite"></ol>
+      <p class="follow-note"></p>
+    </div>
+    <div class="use-r">
+      <h2 class="use-h"><span>저장소 주소 하나로 설치</span></h2>
+      <div class="board">
+        <!-- 재현 창을 품은 상자. 티노(parts/tino.js)가 이 상자에 얹혀 창 오른쪽 모서리에 선다. 조상에 overflow:hidden 금지 -->
+        <div class="app-stage" id="appStage">
+          <div id="appHost"></div>
+          <p class="say" aria-live="polite"><span>저장소 주소만 보내면 설치 끝이에요.</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>TUK_PPT · MIT · reveal.js · three.js (MIT) · Pretendard (OFL) · 차체 3D Car2022 (CC BY 4.0)</span>
+  <a href="https://github.com/louis191118/TUK_PPT" target="_blank" rel="noopener">GitHub ↗</a>
+</footer>
+
+<script type="module" src="parts/motion.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

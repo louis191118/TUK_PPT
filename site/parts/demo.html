@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부품 전시</title>
+<link rel="stylesheet" href="../fonts/pretendard.css">
+<style>
+  :root { --t1: #191F28; --t2: #4E5968; --t3: #6B7684; --t4: #8B95A1; --line: #E5E8EB; --surf: #F2F4F6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--t1); font: 500 15px/1.6 "Pretendard", system-ui, sans-serif; letter-spacing: -0.012em; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1760px; margin: 0 auto; padding: 48px clamp(16px, 3vw, 48px) 120px; }
+  h1 { margin: 0 0 6px; font-size: 32px; letter-spacing: -0.04em; }
+  h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.03em; }
+  .lead { margin: 0 0 20px; color: var(--t3); }
+  section { margin-top: 72px; }
+  .board { border-radius: 28px; background: var(--surf); padding: clamp(20px, 3vw, 56px); overflow: hidden; }
+  .bleed { padding-right: 0; }
+  .bleed > .pa { width: 112%; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .duo h3 { margin: 0 0 12px; font-size: 14px; color: var(--t3); }
+  .withsteps { display: grid; grid-template-columns: minmax(220px, 3fr) minmax(0, 9fr); gap: 40px; align-items: center; }
+  .chs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .chs li { padding: 14px 16px; border-radius: 12px; font-size: 19px; font-weight: 700; letter-spacing: -0.03em; color: var(--t4); transition: all .4s; position: relative; overflow: hidden; }
+  .chs li.on { color: var(--t1); background: #fff; }
+  .chs li i { position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; background: var(--t1); transform-origin: 0 50%; transform: scaleX(0); }
+  .chs li.on i { animation: grow var(--dur) linear forwards; }
+  @keyframes grow { to { transform: scaleX(1); } }
+  .ctl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+  .ctl button { font: 600 13px "Pretendard"; padding: 6px 12px; border-radius: 8px; border: 0; background: #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+  .ctl button.on { background: var(--t1); color: #fff; }
+  .flowbox { min-height: 640px; display: grid; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>parts — UI 에셋 부품</h1>
+  <p class="lead">각 부품은 <code>mount(el, opts)</code>를 내보내는 ES 모듈. 실제 HTML로 돈다.</p>
+
+  <section id="app">
+    <h2>app.js — Claude Code 데스크탑 앱 재현 창</h2>
+    <p class="lead">기본값 <code>layout: 'float'</code> — 끝에 실제 덱(scene3d)이 브라우저 창으로 떠오른다. 왼쪽 단계 목록은 <code>onChapter</code>로 맞춘다.</p>
+    <div class="board">
+      <div class="withsteps">
+        <ol class="chs" id="chs"></ol>
+        <div id="app1"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="app-alt">
+    <h2>app.js — 레이아웃 비교</h2>
+    <div class="duo">
+      <div><h3>layout: 'inline' (대화 안 미리보기)</h3><div class="board"><div id="app2"></div></div></div>
+      <div><h3>sidebar: false (대화만, 좁은 화면)</h3><div class="board"><div id="app3"></div></div></div>
+    </div>
+  </section>
+
+  <section id="app-bleed">
+    <h2>app.js — 판 밖으로 잘린 배치 (Fourmula식)</h2>
+    <div class="board bleed"><div id="app4"></div></div>
+  </section>
+
+  <section id="deck">
+    <h2>deck.js — 플레이어</h2>
+    <div class="board"><div id="deck1"></div></div>
+  </section>
+
+  <section id="grid">
+    <h2>deck.js — 실시간 썸네일 격자 (mode: 'grid')</h2>
+    <div class="board"><div id="deck2"></div></div>
+  </section>
+
+  <section id="ev">
+    <h2>ev.js — ev-anatomy 실제 페이지</h2>
+    <div class="ctl" id="evctl"></div>
+    <div class="board"><div id="ev1"></div></div>
+  </section>
+
+  <section id="proof">
+    <h2>proof.js — 숫자마다 출처 (실험, 판 2개 규칙 때문에 기본 구성에는 넣지 않음)</h2>
+    <div class="board"><div id="proof1"></div></div>
+  </section>
+
+  <section id="flow">
+    <h2>flow.js — 9단계 + deck/ 파일 나무 (우선순위 낮음)</h2>
+    <div class="ctl" id="flctl"></div>
+    <div class="flowbox"><div id="flow1"></div></div>
+  </section>
+</main>
+<script type="module">
+  import * as App from './app.js';
+  import * as Deck from './deck.js';
+  import * as Ev from './ev.js';
+  import * as Flow from './flow.js';
+  import * as Proof from './proof.js';
+  const $ = (s) => document.querySelector(s);
+
+  const chs = $('#chs');
+  chs.innerHTML = App.CHAPTERS.map((c) => `<li>${c}<i></i></li>`).join('');
+  App.mount($('#app1'), { onChapter: (i, label, dur) => [...chs.children].forEach((li, k) => { li.classList.toggle('on', k === i); if (k === i) { li.style.setProperty('--dur', dur + 'ms'); const b = li.querySelector('i'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; } }) });
+  App.mount($('#app2'), { layout: 'inline' });
+  App.mount($('#app3'), { sidebar: false });
+  App.mount($('#app4'));
+  const pr = Proof.mount($('#proof1'));
+
+  const dk = Deck.mount($('#deck1'));
+  Deck.mount($('#deck2'), { mode: 'grid', onPick: (i) => { dk.go(i); $('#deck').scrollIntoView({ behavior: 'smooth' }); } });
+
+  const ev = Ev.mount($('#ev1'));
+  $('#evctl').innerHTML = Ev.STATES.map((n, i) => `<button data-i="${i}">${i} ${n}</button>`).join('') + '<button data-auto>auto</button>';
+  $('#evctl').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-auto')) { let i = ev.index; setInterval(() => ev.go(i = (i + 1) % 9), 3000); } else ev.go(+b.dataset.i); });
+
+  const fl = Flow.mount($('#flow1'));
+  $('#flctl').innerHTML = Flow.STEPS.map((s, i) => `<button data-i="${i}">${s[0]}</button>`).join('');
+  $('#flctl').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) fl.go(+b.dataset.i); });
+  // 검수용: ?flow=4 처럼 지정
+  const u = new URLSearchParams(location.search);
+  if (u.has('flow')) fl.go(+u.get('flow'));
+  if (u.has('ev')) ev.ready.then(() => ev.go(+u.get('ev')));
+</script>
+</body>
+</html>

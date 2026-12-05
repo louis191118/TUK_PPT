@@ -15,14 +15,14 @@
 ## 단계와 문 (gate)
 | 단계 | 명령 | 산출물 | 끝나는 조건 |
 |---|---|---|---|
-| 0 init | `/kpu-ppt init` | brief.md, STATE.md, deck.json, web/ 뼈대 | 질문 I1~I8 답(또는 기본값) |
-| 1 research | `/kpu-ppt research` | research/plan.md, research/*.md, evidence/*.json | 하위 질문마다 근거, `fact-checker` 통과 |
-| 2 outline | `/kpu-ppt outline` | outline.md, deck.json slides 순서 | **사용자 승인** (O1~O5) |
-| 2.5 assets | `/kpu-ppt assets` | assets.json(에셋 장부), 후보 모음 페이지, 참고 사례 | **사용자가 후보를 보고 고름** (A1~A3) |
-| 3 design | `/kpu-ppt design` | web/css/theme.css, 대표 장 1장 | **사용자가 시안을 보고 승인** (D1~D4) |
-| 4 build | `/kpu-ppt build` | slides/<slug>.md, web/slides/<slug>.html | `deck lint` 통과, B1~B2 |
-| 5 check | `/kpu-ppt check` | reviews/<날짜>/ 캡처 + report.md | 오류 0 |
-| 6 review | `/kpu-ppt review` | reviews/<날짜>/evaluation.md | 사용자 반영 결정 (V1~V2) → 4로 |
+| 0 init | `/tuk-ppt init` | brief.md, STATE.md, deck.json, web/ 뼈대 | 질문 I1~I8 답(또는 기본값) |
+| 1 research | `/tuk-ppt research` | research/plan.md, research/*.md, evidence/*.json | 하위 질문마다 근거, `fact-checker` 통과 |
+| 2 outline | `/tuk-ppt outline` | outline.md, deck.json slides 순서 | **사용자 승인** (O1~O5) |
+| 2.5 assets | `/tuk-ppt assets` | assets.json(에셋 장부), 후보 모음 페이지, 참고 사례 | **사용자가 후보를 보고 고름** (A1~A3) |
+| 3 design | `/tuk-ppt design` | web/css/theme.css, 대표 장 1장 | **사용자가 시안을 보고 승인** (D1~D4) |
+| 4 build | `/tuk-ppt build` | slides/<slug>.md, web/slides/<slug>.html | `deck lint` 통과, B1~B2 |
+| 5 check | `/tuk-ppt check` | reviews/<날짜>/ 캡처 + report.md | 오류 0 |
+| 6 review | `/tuk-ppt review` | reviews/<날짜>/evaluation.md | 사용자 반영 결정 (V1~V2) → 4로 |
 
 - 단계를 건너뛰지 않는다. 사용자가 "바로 만들어"라고 해도 init·outline 승인·design 승인은 짧게라도 거친다. 이 셋이 재작업의 대부분을 막는다.
 - 단계가 끝나면 `node "$KIT/scripts/deck.mjs" stage <다음 단계>`로 STATE.md를 갱신한다.
@@ -44,7 +44,7 @@
 - 사실 확인: `fact-checker`가 장부의 값·단위·출처·날짜를 원문과 대조.
 - 에셋: 필요마다 `asset-scout` 에이전트를 병렬로. 각자 `assets.json`에 자기 후보만 추가한다.
 - 장 제작: 장마다 `slide-builder` 에이전트. 각자 `slides/<slug>.md`와 `web/slides/<slug>.html`만 쓴다. 공용 파일(theme.css, viz 템플릿, derived.js)이 필요하면 직접 고치지 말고 요청으로 돌려준다 → 오케스트레이터가 고친다.
-- 3D 장(도식 장면·에셋 소개): `/kpu-ppt scene` — 장마다 `scene-builder`, 실물 모델 조사·제작은 `model-builder`. 3D 빌드는 몇 초라 장 수만큼 병렬로 띄워도 된다(캡처 검수가 무거우니 4개까지). 판단·절차는 `references/3d.md`.
+- 3D 장(도식 장면·에셋 소개): `/tuk-ppt scene` — 장마다 `scene-builder`, 실물 모델 조사·제작은 `model-builder`. 3D 빌드는 몇 초라 장 수만큼 병렬로 띄워도 된다(캡처 검수가 무거우니 4개까지). 판단·절차는 `references/3d.md`.
 - 평가: `reviewer`는 새 맥락에서 brief의 채점 기준으로만 점수를 매긴다. 만든 이유를 알려 주지 않는다.
 
 ## 어디서나 지키는 규칙

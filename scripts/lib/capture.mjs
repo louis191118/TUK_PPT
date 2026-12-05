@@ -16,10 +16,15 @@ const CANDIDATES = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
 ].filter(Boolean);
 
-export async function launchChrome(W, H) {
+export function chromeBin() {
   const bin = CANDIDATES.find((p) => fs.existsSync(p));
   if (!bin) throw new Error('Chrome을 찾지 못했다. CHROME_PATH 환경 변수로 경로를 알려 준다.');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kpu-ppt-chrome-'));
+  return bin;
+}
+
+export async function launchChrome(W, H) {
+  const bin = chromeBin();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tuk-ppt-chrome-'));
   const proc = spawn(bin, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check',
     '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${W},${H}`,
     // 3D 장(three.js)이 헤드리스에서도 그려지게: GPU가 막히면 소프트웨어 WebGL로

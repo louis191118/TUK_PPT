@@ -5,7 +5,7 @@
       "kind": "screenshot",
       "status": "chosen",
       "file": "web/assets/demo-screen.png",
-      "source": { "author": "KPU_PPT", "license": "자체 제작 (예시 도식)" },
+      "source": { "author": "TUK_PPT", "license": "자체 제작 (예시 도식)" },
       "credit": "예시 화면 (자체 제작)",
       "fits": ["screen"],
       "why": "실물 화면 템플릿 시연",

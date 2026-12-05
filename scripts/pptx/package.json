@@ -1,0 +1,11 @@
+{
+  "name": "tuk-ppt-pptx",
+  "private": true,
+  "description": "웹 덱 → 애니메이션 PPTX (deck.mjs pptx). 스킬 본체는 의존성이 없고, PPT를 만들 때만 이 폴더에 설치한다.",
+  "type": "module",
+  "dependencies": {
+    "jszip": "3.10.2",
+    "playwright-core": "1.49.1",
+    "pptxgenjs": "4.0.1"
+  }
+}

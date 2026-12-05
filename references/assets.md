@@ -71,7 +71,7 @@
 - 화면에서 쓸 때: `<img src="assets/photo-commute.jpg" data-asset="photo-commute">` 또는 `screen` 템플릿의 `"asset": "id"`.
 - `deck.mjs assets`가 후보를 한 페이지(`web/assets/_candidates/index.html`)로 모아 준다. 사용자는 `deck.mjs serve`로 열어 보고 고른다.
 
-## 절차 (/kpu-ppt assets)
+## 절차 (/tuk-ppt assets)
 1. outline의 장마다 "그림만으로 부족한 것"을 적는다. 대부분의 장은 템플릿 그림으로 충분하다. 사진은 문제 제기·사례·실물 장 정도에만. 3D 장은 장면에 들어갈 소품·모델·질감·환경광까지 필요로 적는다.
 2. 필요마다 `asset-scout` 에이전트가 위 "원칙" 순서로 고품질 오픈 에셋 후보 2~3개를 찾아 장부에 `candidate`로 적고 파일을 `_candidates/`에 받는다(3D 파일은 허락 뒤).
 3. 참고 사례(`reference`)는 주제당 3~5개: 같은 데이터를 잘 보여 준 시각화, 같은 청중 앞의 우수 발표. 배울 점 한 줄씩.

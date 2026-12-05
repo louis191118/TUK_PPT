@@ -1,4 +1,4 @@
-// 01장 3D 도식 지도 — 수원역 → 강남역, 자동차 두 경로 (KPU_PPT custom 그림 모듈)
+// 01장 3D 도식 지도 — 수원역 → 강남역, 자동차 두 경로 (TUK_PPT custom 그림 모듈)
 // v8 승인 장면(slides/js/scenes/map.js)의 모양·재질·트윈을 그대로 옮겼다. 설명은 hero-map.md.
 // - 도시·마커·경로 튜브: 조명·AO를 정점 색으로 구운 city-gn.glb (unlit, NoToneMapping)
 // - 경로 중심선·카메라: routes-gn.json. 두 중심선 길이 비율 = 두 근거 km 비율 (장면 스크립트가 맞춤, 여기서 다시 확인)

@@ -1,0 +1,20 @@
+/* deck-kit 테마: minimal — 흰 바탕, Pretendard, 강조색 하나.
+   테마를 바꿀 때는 이 파일의 값만 바꾼다(이름은 그대로). 배치·크기는 base.css가 정한다.
+   2026-11-18 프로젝터용: 같은 색 계열에서 한 단계씩 진하게(흰 바탕 대비 상향). 이전 값은 주석의 "←" */
+:root {
+  --c-bg: #FFFFFF;
+  --c-surface: #E8EBEE;     /* 1.2:1  ← #F2F4F6 */
+  --c-text: #111821;        /* 헤드라인·본문 17.9:1  ← #191F28 */
+  --c-text-2: #333D4B;      /* 라벨 11.0:1  ← #4E5968 */
+  --c-text-3: #4E5968;      /* 보조·각주·하단 줄 7.1:1  ← #6B7684 */
+  --c-text-4: #6B7684;      /* 큰 보조 글자 4.6:1  ← #8B95A1 */
+  --c-hair: #D1D6DB;        /* 화면 캡처 경계선(유일한 테두리)  ← #E5E8EB */
+  --c-bar: #B0B8C1;         /* 비교 대상 막대·선 2.0:1  ← #D1D6DB */
+  --c-bar-off: #9EA8B3;     /* 제외 대상 점선 2.4:1  ← #C4CAD0 */
+  --c-accent: #137A43;      /* 우리 값·선택: 면·큰 숫자·굵은 선 5.4:1  ← #1B8A4E */
+  --c-accent-text: #0D6034; /* 작은 강조 글자 7.7:1  ← #14703F */
+  --c-accent-soft: #D3EBDD; /* ← #E3F2E9 */
+  --c-halo: #FFFFFF;        /* 라벨 흰 외곽선 */
+
+  --f: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}

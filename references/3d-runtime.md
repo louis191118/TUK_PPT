@@ -24,6 +24,9 @@ import { THREE, createStage, watchSlide, loadGLB, loadJSON, want3d, Polyline, ch
 | `edgeFade(mat, st, { inner, outer })` | 칸 가장자리에서 바탕색으로(초타원). 대체 PNG의 `dk.fadeCanvas`와 같은 식 |
 | `checkRatio(이름, 그린 비율, 근거 비율, 0.03)` | 정직성 검사 |
 | `studioEnv(renderer)` · `blobShadow(w, d)` | HDRI 없는 스튜디오 환경맵 · 그림자 맵 없는 접지 그림자 |
+| `bakedAo(root, { strength })` | GLB 정점 색(구운 AO)을 간접광에만 곱한다(기본 색에 곱하면 전체가 어두워짐). 재질 복제 뒤에 부른다 |
+| `createStage` 추가 옵션 | `tone: 'agx'`(Blender와 같은 보기 변환) · `exposure` · `alpha: true`(product인데 투명 캔버스 — 뒤에 CSS 무대) · `env: false`(장 모듈이 환경맵을 직접) |
+| `loadGLB` | meshopt·Draco 압축 모두 읽는다 |
 
 `window.__deck3d[slug]` = `{ mode: '3d'|'fallback', frames, medianMs, quality }` — 실제 브라우저에서 성능 확인.
 
@@ -96,6 +99,8 @@ import { THREE, createStage, watchSlide, loadGLB, loadJSON, want3d, Polyline, ch
 | `pulse` | flow 그룹에 흐르는 빛(강조색) |
 | `idleSpin` | 손대지 않으면 3.5초 뒤 천천히 돎(첫·끝 단계만). 그 밖 단계는 유휴 때 처음 자리로 돌아옴 |
 | `cam` | `t` 바라보는 점, `az`·`el` 도, `d` 미터. 단계 사이는 감쇠로 부드럽게 이동 |
+
+설정 최상위 추가 키: `"ao": true`(구운 AO GLB, 숫자면 세기) · `"tone": "agx"` · `"exposure": 0.92`. inspect3d는 목표 A(구조)를 설정만으로 보장하는 출발점이다. 목표 B·C의 빛·접지·연출(반사 바닥, 접촉 그림자, 조명 HDR, 오프닝, 장면 고유 연출)은 장마다 조사·실험해 `custom/<slug>.js`로 inspect3d를 복사해 더한다 — [3d-quality.md](3d-quality.md) §3, 기준 구현 [examples/ev-anatomy/](../examples/ev-anatomy/README.md).
 
 조작: 드래그 = 돌리기, 휠 = 거리(0.65~1.5배), 두 번 누르기 = 처음 자리, 마우스 올리기 = 그룹 이름, 아래 단계 이름 누르기 = 그 단계로.
 

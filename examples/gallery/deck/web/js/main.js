@@ -1,4 +1,4 @@
-// KPU_PPT 런타임 진입점. 손대지 않는다: 장 내용은 slides/<slug>.html, 숫자는 근거 장부, 그림은 viz 템플릿.
+// TUK_PPT 런타임 진입점. 손대지 않는다: 장 내용은 slides/<slug>.html, 숫자는 근거 장부, 그림은 viz 템플릿.
 import Reveal from '../vendor/reveal/reveal.esm.js';
 import Notes from '../vendor/reveal/plugin/notes/notes.esm.js';
 import { renderNums, sourceLine } from './numbers.js';

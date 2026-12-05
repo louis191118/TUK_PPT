@@ -7,7 +7,7 @@ updated: 2026-11-17
 템플릿 갤러리 예시
 
 ## 다음
-/kpu-ppt build (장마다 slide-builder)
+/tuk-ppt build (장마다 slide-builder)
 
 ## 열린 문제
 

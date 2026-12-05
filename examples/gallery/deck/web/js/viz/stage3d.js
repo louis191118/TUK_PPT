@@ -1,4 +1,4 @@
-// KPU_PPT 3D 무대 — custom 그림 모듈이 three.js 장면을 발표 장에 넣을 때 쓰는 공용 도구.
+// TUK_PPT 3D 무대 — custom 그림 모듈이 three.js 장면을 발표 장에 넣을 때 쓰는 공용 도구.
 // 규칙과 판단은 `references/3d.md`(SKILL.md, references/runtime.md). 이 파일은 런타임이라 `deck.mjs upgrade` 때 덮어써진다.
 //
 // 쓰는 법 (web/js/custom/<slug>.js):
@@ -56,11 +56,16 @@ export function webglAvailable() {
 export const want3d = (cfg = {}) => cfg.fallback !== 'png' && !/[?&]no3d\b/.test(location.search) && webglAvailable();
 
 // ── 불러오기 ──
-// meshopt 압축(EXT_meshopt_compression, gltfpack으로 줄인 것) GLB도 읽게 디코더를 늘 붙인다
+// meshopt 압축(EXT_meshopt_compression, gltfpack으로 줄인 것)·Draco 압축(KHR_draco_mesh_compression, Blender bake_ao.py --draco) GLB도 읽게 디코더를 늘 붙인다
+let draco = null;
 export async function loadGLB(url, { onProgress } = {}) {
   const { GLTFLoader } = await import('../../vendor/three/addons/GLTFLoader.js');
   const { MeshoptDecoder } = await import('../../vendor/three/addons/libs/meshopt_decoder.module.js');
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (!draco) {
+    const { DRACOLoader } = await import('../../vendor/three/addons/DRACOLoader.js');
+    draco = new DRACOLoader().setDecoderPath(new URL('../../vendor/three/addons/libs/draco/', import.meta.url).href).setDecoderConfig({ type: 'wasm' });
+  }
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(draco);
   return new Promise((res, rej) => loader.load(url, res, (e) => e.total && onProgress?.(e.loaded / e.total), rej));
 }
 export const loadJSON = async (url) => (await fetch(url)).json();
@@ -158,6 +163,47 @@ function chain(mat, key, fn) {
   mat.needsUpdate = true;
 }
 
+// ── 구운 AO (정점 색 COLOR_0, scripts/blender/bake_ao.py) ──
+// 그대로 두면 GLTFLoader가 정점 색을 기본 색에 곱해 물체 전체가 어두워진다. 속성 이름을 aAo로 바꾸고
+// 간접광(환경맵 확산·반사·클리어코트)에만 곱한다 — three aomap_fragment와 같은 식(직접 하이라이트는 살린다).
+// 재질을 그룹마다 복제한 뒤에 부른다. 돌려주는 값: { meshes, u } — u.value(0..1)로 세기 조절.
+export function bakedAo(root, { strength = 1 } = {}) {
+  const u = { value: strength };
+  const done = new Set();
+  let meshes = 0;
+  root.traverse((o) => {
+    if (!o.isMesh || o.userData.ghost) return;
+    const g = o.geometry, c = g.attributes.color;
+    if (!c && !g.attributes.aAo) return;
+    if (c) { g.setAttribute('aAo', c); g.deleteAttribute('color'); }
+    meshes++;
+    for (const m of [].concat(o.material)) {
+      if (!m || done.has(m) || !m.isMeshStandardMaterial) continue;
+      done.add(m);
+      m.vertexColors = false;
+      chain(m, 'bakedao', (sh) => {
+        sh.uniforms.uAoK = u;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aAo; varying float vAo;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo = aAo.r;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; uniform float uAoK;')
+          .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+{
+  float aoB = mix(1.0, vAo, uAoK);
+  reflectedLight.indirectDiffuse *= aoB;
+  #if defined( USE_CLEARCOAT )
+    clearcoatSpecularIndirect *= aoB;
+  #endif
+  #if defined( USE_ENVMAP ) && defined( STANDARD )
+    float dotNVb = saturate( dot( geometryNormal, geometryViewDir ) );
+    reflectedLight.indirectSpecular *= computeSpecularOcclusion( dotNVb, aoB, material.roughness );
+  #endif
+}`);
+      });
+    }
+  });
+  return { meshes, u };
+}
+
 // ── 스튜디오 환경맵 (제품·실물 장면): HDRI 대신 밝은 판을 둘러 PMREM으로 굽는다 ──
 export function studioEnv(renderer, { bg = '#2B2F33' } = {}) {
   const s = new THREE.Scene();
@@ -250,13 +296,16 @@ export function createStage(host, ctx, opt = {}) {
   // 렌더러는 3D를 쓸 때만 만든다(대체 그림 경로에서는 만들지 않음)
   st.start3d = () => {
     const canvas = document.createElement('canvas');
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: o.look === 'diagram', powerPreference: 'high-performance', stencil: false });
+    const alpha = o.look === 'diagram' || !!o.alpha;   // product + alpha: 캔버스 뒤 무대(CSS 사이클로라마)가 바탕을 그린다
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha, powerPreference: 'high-performance', stencil: false });
     r.outputColorSpace = THREE.SRGBColorSpace;
     if (o.look === 'diagram') { r.toneMapping = THREE.NoToneMapping; r.setClearColor(st.fadeU.uBg.value, 0); }
     else {
-      r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
-      r.setClearColor(st.fadeU.uBg.value, 1);
-      st.scene.environment = studioEnv(r);
+      // tone: 'neutral'(기본) | 'agx'(Blender 4 이후 기본 보기 변환과 같음 — 실물 스튜디오 품질, references/3d-quality.md)
+      r.toneMapping = o.tone === 'agx' ? THREE.AgXToneMapping : THREE.NeutralToneMapping;
+      r.toneMappingExposure = o.exposure ?? 1;
+      r.setClearColor(st.fadeU.uBg.value, alpha ? 0 : 1);
+      if (o.env !== false) st.scene.environment = studioEnv(r);
     }
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); st.lost('context-lost'); });
     wrap.prepend(canvas);

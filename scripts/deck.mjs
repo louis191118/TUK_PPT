@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// KPU_PPT 덱 CLI. 의존성 없음 (Node 22+, 검수 캡처·3D 빌드는 Chrome).
+// TUK_PPT 덱 CLI. 의존성 없음 (Node 22+, 검수 캡처·3D 빌드는 Chrome).
 //   init [dir] --title T --minutes M [--theme minimal]   deck/ 뼈대 만들기
 //   stage <init|research|outline|assets|design|build|check|review|done> [--now 글] [--next 글]
 //   status                                               단계·장별 완성도·시간
@@ -8,6 +8,10 @@
 //   serve [--port 8800]                                  미리보기 서버
 //   capture [--steps] [--only a,b] [--size 1440x810] [--out dir] [--wait ms] [--no3d]   (장마다 <section data-wait="ms">)
 //   build3d <장면.mjs> [-- 인자]                         3D 에셋(GLB·PNG·JSON)을 헤드리스 Chrome + three.js로 만든다 (Blender 없음)
+//   shoot <URL|폴더> [--steps N] [--wait ms] [--name n] [--out dir] [--gpu]   아무 페이지나 단계별로 찍기 (기준·실험 A/B 비교)
+//   pptx [--only a,b] [--skip-record] [--out x.pptx] [--config pptx.json]   웹 덱 → 애니메이션 PPTX (녹화 → 조각 → 조립)
+//   doctor                                               쓸 수 있는 도구(Chrome·Blender·ffmpeg…)와 그에 따른 3D 길
+//   blender <script.py> [-- 인자]                        Blender 스크립트 헤드리스 실행 (있을 때만, scripts/blender/ 예시)
 //   assets                                               에셋 후보 모음 페이지 (web/assets/_candidates/index.html)
 //   upgrade                                              플러그인 업데이트 뒤 덱 런타임 갱신
 //   hook-session                                         SessionStart 훅 (상태 요약 출력)
@@ -20,15 +24,15 @@ import { lint, printLint } from './lib/lint.mjs';
 
 const STAGES = ['init', 'research', 'outline', 'assets', 'design', 'build', 'check', 'review', 'done'];
 const NEXT = {
-  init: 'init 질문 답 → research/plan.md → /kpu-ppt research',
-  research: '/kpu-ppt research (하위 질문별 조사 → 사실 확인 → summary.md)',
-  outline: '/kpu-ppt outline (장별 설명 목적 표 → 사용자 승인)',
-  assets: '/kpu-ppt assets (장별 에셋·참고 사례 후보 → 사용자가 고름)',
-  design: '/kpu-ppt design (대표 장 시안 → 사용자 승인)',
-  build: '/kpu-ppt build (장마다 slide-builder)',
-  check: '/kpu-ppt check (모든 단계 캡처·검사)',
-  review: '/kpu-ppt review (독립 평가 → 반영 결정)',
-  done: '리허설·실물 확인 (STATE.md 열린 문제)',
+  init: 'init 질문 답 → research/plan.md → /tuk-ppt research',
+  research: '/tuk-ppt research (하위 질문별 조사 → 사실 확인 → summary.md)',
+  outline: '/tuk-ppt outline (장별 설명 목적 표 → 사용자 승인)',
+  assets: '/tuk-ppt assets (장별 에셋·참고 사례 후보 → 사용자가 고름)',
+  design: '/tuk-ppt design (대표 장 시안 → 사용자 승인)',
+  build: '/tuk-ppt build (장마다 slide-builder)',
+  check: '/tuk-ppt check (모든 단계 캡처·검사)',
+  review: '/tuk-ppt review (독립 평가 → 반영 결정 → 웹 덱 주소와 함께 E1: PPT로도?)',
+  done: '리허설·실물 확인 (STATE.md 열린 문제) · PPT 파일이 필요하면 /tuk-ppt pptx',
 };
 const CLI = `node "${path.join(KIT, 'scripts', 'deck.mjs')}"`;
 const [cmd, ...rest] = process.argv.slice(2);
@@ -57,7 +61,7 @@ switch (cmd) {
     for (const d of ['research', 'reviews', 'web/js/custom', 'web/assets']) fs.mkdirSync(path.join(dir, d), { recursive: true });
     const limit = minutes * 60;
     fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify({ title, lang: opt.lang || 'ko', theme, timeLimitSec: limit, timeTargetSec: Math.round(limit * 0.93), slides: [] }, null, 2) + '\n');
-    console.log(`덱 뼈대: ${dir}\n다음: brief.md 채우기 → research/plan.md → /kpu-ppt research`);
+    console.log(`덱 뼈대: ${dir}\n다음: brief.md 채우기 → research/plan.md → /tuk-ppt research`);
     break;
   }
   case 'stage': {
@@ -155,20 +159,47 @@ switch (cmd) {
     catch (e) { console.error('3D 빌드 실패:', e.message); process.exitCode = 2; }
     break;
   }
+  case 'shoot': {
+    const target = opt._[0];
+    if (!target) { console.log('사용: deck.mjs shoot <URL|폴더[/페이지.html]> [--steps 3] [--key ArrowRight] [--first 4000] [--wait 2500] [--hash #/0/0/1] [--name ref] [--out dir] [--jpeg 85] [--gpu] [--eval 식]'); break; }
+    const { shoot } = await import('./lib/shoot.mjs');
+    try { process.exitCode = (await shoot(target, opt)) ? 1 : 0; }
+    catch (e) { console.error('촬영 실패:', e.message); process.exitCode = 2; }
+    break;
+  }
+  case 'pptx': {
+    // 웹 덱 → 애니메이션 PPTX (references/stages/pptx.md)
+    const deck = needDeck(opt);
+    const { pptx } = await import('./lib/pptx.mjs');
+    process.exitCode = await pptx(deck, { only: opt.only, skipRecord: !!opt['skip-record'], out: opt.out, config: opt.config, fps: opt.fps });
+    break;
+  }
+  case 'doctor': {
+    const { doctor } = await import('./lib/tools.mjs');
+    doctor();
+    break;
+  }
+  case 'blender': {
+    const { runBlender } = await import('./lib/tools.mjs');
+    if (!opt._[0]) { console.log('사용: deck.mjs blender <script.py | scripts/blender의 이름> [-- 인자]'); break; }
+    const dash = process.argv.indexOf('--');
+    process.exitCode = await runBlender(opt._[0], dash > 0 ? process.argv.slice(dash + 1) : [], KIT);
+    break;
+  }
   case 'hook-session': {
     // SessionStart 훅: 덱이 있으면 상태를 맥락에 넣는다. 없으면 CLI 경로 한 줄만.
     const deck = findDeck(opt);
-    if (!deck) { console.log(`KPU_PPT CLI: ${CLI}`); break; }
+    if (!deck) { console.log(`TUK_PPT CLI: ${CLI}`); break; }
     const st = frontmatter(fs.readFileSync(path.join(deck, 'STATE.md'), 'utf8'));
     const secs = sections(st.body);
     console.log([
-      `[KPU_PPT] 이 프로젝트에 발표 덱이 있다: ${deck}`,
+      `[TUK_PPT] 이 프로젝트에 발표 덱이 있다: ${deck}`,
       `단계: ${st.data.stage} (${st.data.updated}) · 지금: ${secs['지금'] || '-'} · 다음: ${secs['다음'] || NEXT[st.data.stage]}`,
       secs['열린 문제'] ? `열린 문제: ${secs['열린 문제'].replace(/\n/g, ' ')}` : '',
-      `작업 전 kpu-ppt 스킬(SKILL.md)을 읽는다. CLI: ${CLI}`,
+      `작업 전 tuk-ppt 스킬(SKILL.md)을 읽는다. CLI: ${CLI}`,
     ].filter(Boolean).join('\n'));
     break;
   }
   default:
-    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 12).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 15).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
 }

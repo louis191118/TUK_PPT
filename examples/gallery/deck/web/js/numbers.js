@@ -1,4 +1,4 @@
-// KPU_PPT 숫자: 덱의 모든 숫자는 근거 장부(evidence/*.json → index.html에 내장)와 data/derived.js에서만 온다.
+// TUK_PPT 숫자: 덱의 모든 숫자는 근거 장부(evidence/*.json → index.html에 내장)와 data/derived.js에서만 온다.
 // 손대지 않는 런타임 파일. 파생값은 data/derived.js에 쓴다.
 import derive from '../data/derived.js';
 

@@ -1,4 +1,4 @@
-# 3D 에셋 빌드 — 스크립트로 만들기 (Blender 없음)
+# 3D 에셋 빌드 — 스크립트로 만들기 (Blender 없이, 있으면 더)
 
 손으로 모델링하지 않는다. **장면 스크립트 하나 = 에셋 한 벌**(GLB·PNG·JSON)이고, 같은 명령이면 같은 결과가 나온다. 숫자가 바뀌면 다시 돌린다. 스크립트는 `deck/tools/3d/<slug>.mjs`에 두고 장 기획에 명령을 적는다.
 
@@ -76,6 +76,17 @@ export default async function (dk) {
 
 ## 받은 모델 다듬기
 [3d-asset-research.md](3d-asset-research.md) ④. `dk.loadGLB` → `splitIslands`·지우기·재질 대응표 → `normalize` → `regroup` → `writeGLB`.
+
+## Blender가 있을 때 더할 수 있는 것
+`deck.mjs doctor`가 Blender를 찾으면 빛·그늘을 Cycles로 구울 수 있다. 없어도 덱은 끝까지 된다 — 없을 때의 길은 3d-quality.md §5.
+```bash
+node "$KIT/scripts/deck.mjs" blender bake_ao -- --in web/assets/3d/car.glb --out web/assets/3d/car.ao.glb --draco          # 외피: 서로 가림까지
+node "$KIT/scripts/deck.mjs" blender bake_ao -- --in web/assets/3d/inner.glb --out web/assets/3d/inner.ao.glb --local --draco # 분해하는 내부: 부품 안만
+node "$KIT/scripts/deck.mjs" blender studio_env -- --out web/assets/env                                                      # 조명 리그 → HDR 세 층
+```
+- 구운 GLB는 inspect3d 설정 `"ao": true`로 읽는다(정점 색을 간접광에만 곱함). 빼먹으면 물체 전체가 어두워진다 — 런타임이 경고한다.
+- HDR 층은 장 모듈에서 `RGBELoader`(vendor) → PMREM으로 `scene.environment`에. 오프닝에서 층을 차례로 바꾸면 조명이 켜지는 연출이 된다(examples/ev-anatomy).
+- 오래 걸리는 렌더(영상 등)는 먼저 한 프레임으로 시간을 재고 백그라운드로 돌린다. 스크립트는 덱에 두고(`deck/tools/blender/`) 명령을 장 기획에 적는다.
 
 ## 걸린 것
 - 정점 색은 **선형 색**으로 저장된다(`paint`가 `THREE.Color(hex)`로 변환). glTF COLOR_0도 선형이라 런타임 MeshBasicMaterial이 토큰 색을 그대로 낸다. hex를 직접 0~1로 나눠 넣으면 색이 밝게 뜬다.

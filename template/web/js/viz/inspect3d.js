@@ -1,4 +1,4 @@
-// KPU_PPT 3D 에셋 소개(분해·해부) 장면 — 실물 모델 하나를 외관 → 투시 → 분해 → 부품별 초점 → 조립 순으로 보인다.
+// TUK_PPT 3D 에셋 소개(분해·해부) 장면 — 실물 모델 하나를 외관 → 투시 → 분해 → 부품별 초점 → 조립 순으로 보인다.
 // 숨길 덱 숨김 장 "전기차 해부"(아이오닉 6 + E-GMP)를 설정만으로 다른 에셋에 쓸 수 있게 일반화한 것.
 // 판단·에셋 준비는 `references/3d.md`(references/asset-research.md, references/runtime.md "에셋 소개").
 //
@@ -26,8 +26,11 @@
 //   paint    외피 칠 바꾸기 { match: "재질 이름 정규식", color, metalness, roughness, clearcoat }
 //   unit     자동 거리 단위(미터). 비우면 모델 대각선 ÷ 5.5
 //   shadow   [w, d] 접지 그림자 크기(미터, 물체 길이·폭의 1.4배쯤) · floorDrop 분해할 때 바닥이 내려가는 거리(미터)
+//   ao       true면 GLB 정점 색을 구운 AO로 읽어 간접광에만 곱한다(scripts/blender/bake_ao.py). 숫자면 세기(0..1)
+//   tone     'neutral'(기본) | 'agx' · exposure 톤매핑 노출(기본 1) — 품질 목표 B·C에서 실험할 것(references/3d-quality.md)
+// 이 장면은 목표 A(구조)를 설정만으로 보장하는 출발점이다. B·C의 빛·접지·연출은 장마다 조사·실험해 더한다(같은 문서 §3).
 import {
-  THREE, createStage, watchSlide, loadGLB, want3d, damp, clamp01, ease, blobShadow, reducedMotion,
+  THREE, createStage, watchSlide, loadGLB, want3d, damp, clamp01, ease, blobShadow, reducedMotion, bakedAo,
 } from './stage3d.js';
 
 const W = 1920, H = 1080;
@@ -62,7 +65,7 @@ export default async function draw(host, ctx) {
   const lead = $('.ix-lead'), card = $('.ix-card'), tip = $('.ix-tip'), load = $('.ix-load');
   const stepsEl = [...host.querySelectorAll('.ix-steps li')];
 
-  const st = createStage(host, ctx, { width: W, height: H, look: 'product', fov: 20, maxRatio: 1.6, alt: c.alt || '3D 모델. 드래그로 돌려 볼 수 있음', onLost: () => fallback() });
+  const st = createStage(host, ctx, { width: W, height: H, look: 'product', tone: c.tone, exposure: c.exposure, fov: 20, maxRatio: 1.6, alt: c.alt || '3D 모델. 드래그로 돌려 볼 수 있음', onLost: () => fallback() });
   const fallback = () => {
     load.classList.add('done');
     if (c.poster) st.image(new URL(`../../${c.poster}`, import.meta.url).href);   // 같은 카메라·빛의 포스터(build3d dk.poster) 한 장
@@ -184,6 +187,16 @@ export default async function draw(host, ctx) {
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat ph = fract(vWp.x * .55 - uTime * .7);\nfloat band = smoothstep(0., .06, ph) * smoothstep(.22, .06, ph);\ntotalEmissiveRadiance += uAcc * (band * 4. + .3) * uPulse;');
     };
     m.customProgramCacheKey = () => 'ix-flow';
+  }
+
+  // 구운 AO: 정점 색을 기본 색에 곱하지 않고 간접광에만(그대로 두면 물체 전체가 어두워진다)
+  if (c.ao) {
+    const r = bakedAo(root, { strength: typeof c.ao === 'number' ? c.ao : 1 });
+    if (!r.meshes) console.warn('inspect3d: ao가 켜졌는데 정점 색(COLOR_0)이 있는 메시가 없다 — bake_ao.py 결과 GLB인가?');
+  } else {
+    let vc = 0;
+    root.traverse((o) => { if (o.isMesh && o.geometry.attributes.color && [].concat(o.material).some((m) => m.vertexColors)) vc++; });
+    if (vc) console.warn(`inspect3d: 정점 색이 있는 메시 ${vc}개가 기본 색에 곱해진다. 구운 AO라면 설정에 "ao": true`);
   }
 
   // ── 상태 ──

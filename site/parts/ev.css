@@ -1,0 +1,62 @@
+/* ev-anatomy 실제 페이지 임베드 */
+.pe {
+  --pe-t1: #191F28; --pe-t3: #6B7684; --pe-t4: #8B95A1; --pe-t5: #B0B8C1; --pe-line: #E5E8EB;
+  --pe-e: cubic-bezier(.2,.7,.2,1);
+  font-family: "Pretendard", "Apple SD Gothic Neo", system-ui, sans-serif; color: var(--pe-t1); -webkit-font-smoothing: antialiased;
+}
+.pe * { box-sizing: border-box; }
+.pe-stage { position: relative; aspect-ratio: 16 / 9; border-radius: clamp(14px, 1.5vw, 26px); overflow: hidden; background: #EEF0F2;
+  box-shadow: 0 0 0 1px rgba(25,31,40,.06), 0 40px 80px -48px rgba(25,31,40,.35); }
+.pe-stage iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; background: #EEF0F2; }
+.pe-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pe-stage iframe { opacity: 0; transition: opacity .4s cubic-bezier(.2,.7,.2,1); }
+.pe.ready .pe-stage iframe { opacity: 1; }
+/* 준비 전 포스터: 두 장을 번갈아 0.4s 교차 */
+.pe-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s cubic-bezier(.2,.7,.2,1); pointer-events: none; }
+.pe-poster.on { opacity: 1; }
+.pe-stage iframe { z-index: 1; }
+.pe-poster { z-index: 0; }
+.pe-fail { position: absolute; left: 20px; bottom: 20px; z-index: 2; margin: 0; padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,.92); font-size: 13px; color: var(--pe-t3); display: none; }
+.pe.fail .pe-fail { display: block; }
+.pe.fail .pe-stage iframe { opacity: 0; }
+@keyframes pe-spin { to { transform: rotate(360deg); } }
+
+.pe-cap { display: flex; align-items: center; gap: clamp(16px, 2vw, 40px); padding-top: clamp(12px, 1.8vh, 20px); }
+.pe-rail { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.pe-rail li { cursor: pointer; display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 8px 0; }
+.pe-rail span { font-size: clamp(13px, 1vw, 15px); font-weight: 600; letter-spacing: -0.02em; color: var(--pe-t5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s var(--pe-e), transform .3s var(--pe-e); transform-origin: 0 100%; }
+.pe-rail b { position: relative; display: block; height: 3px; border-radius: 2px; background: var(--pe-line); overflow: hidden; }
+.pe-rail b::after { content: ""; position: absolute; inset: 0; background: var(--pe-t1); transform-origin: 0 50%; transform: scaleX(var(--f, 0)); transition: transform .25s linear; }
+.pe-rail li.done span { color: var(--pe-t3); }
+.pe-rail li.on span { color: var(--pe-t1); transform: scale(1.08); }
+.pe-rail li:hover span { color: var(--pe-t1); }
+.pe-open { flex: none; font-size: 14px; font-weight: 600; color: var(--pe-t3); text-decoration: none; white-space: nowrap; transition: color .25s; }
+.pe-open:hover { color: var(--pe-t1); }
+.pe-open span { display: inline-block; transition: transform .3s var(--pe-e); }
+.pe-open:hover span { transform: translate(2px, -2px); }
+@media (max-width: 760px) {
+  .pe-rail { grid-template-columns: repeat(9, 1fr); gap: 3px; }
+  .pe-rail span { display: none; }
+  .pe-rail li.on span { display: block; position: absolute; transform: translateY(-140%); }
+  .pe-rail li { position: relative; }
+  .pe-open { display: none; }
+}
+
+/* ── 로딩 표시: 판 아래 가운데 작은 알약 + 실제 단계 기반 진행 막대 ── */
+.pe-pill { position: absolute; left: 50%; bottom: 14%; /* 페이지 안 단계 이름 줄(아래 7%) 위 */ z-index: 3; margin: 0; display: flex; align-items: center; gap: 12px;
+  padding: 9px 16px 9px 16px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px var(--pe-line), 0 8px 24px -12px rgba(25,31,40,.25);
+  font-size: 13.5px; font-weight: 600; letter-spacing: -0.02em; color: var(--pe-t1); white-space: nowrap;
+  transform: translateX(-50%); transition: opacity .5s cubic-bezier(.2,.7,.2,1), transform .5s cubic-bezier(.2,.7,.2,1); }
+.pe-pb { position: relative; display: block; width: 64px; height: 2px; border-radius: 2px; background: var(--pe-line); overflow: hidden; }
+.pe-pb i { position: absolute; inset: 0; background: var(--pe-t1); transform-origin: 0 50%; transform: scaleX(0); transition: transform .25s linear; }
+.pe-pill.done .pe-pb { display: none; }
+.pe-pill.gone { opacity: 0; transform: translate(-50%, 8px); pointer-events: none; }
+.pe.fail .pe-pill { display: none; }
+/* 준비 중: 포스터 위로 아주 옅은 빛 띠가 가끔 지나간다 */
+.pe-shine { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; transition: opacity .4s; }
+.pe-shine::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 30%; transform: translateX(0) skewX(-14deg);
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.22) 50%, rgba(255,255,255,0)); animation: pe-shine 3.2s cubic-bezier(.45,.05,.3,1) infinite; }
+@keyframes pe-shine { 0% { transform: translateX(0) skewX(-14deg); } 55%, 100% { transform: translateX(560%) skewX(-14deg); } }
+.pe.ready .pe-shine, .pe.fail .pe-shine { opacity: 0; }
+.pe.ready .pe-shine::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pe-shine { display: none; } }

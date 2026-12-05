@@ -1,6 +1,6 @@
 # 에이전트 `model-builder`
 
-3D 에셋 조사·제작 에이전트. 소개할 물건 하나(제품·기기·차량·설비)를 받아 보일 부품 그룹을 정하고, 제원을 근거 장부로 모으고, 공개 라이선스 모델을 찾아 다듬거나 없으면 장면 스크립트(three.js)로 직접 만들어(어림 형상) 맞춤 검사까지 한 뒤 inspect3d용 GLB·포스터·미리보기를 남긴다. 에셋 소개 장(숨김 장·탐색 장)을 만들 때 /kpu-ppt scene이 띄운다.
+3D 에셋 조사·제작 에이전트. 소개할 물건 하나(제품·기기·차량·설비)를 받아 보일 부품 그룹을 정하고, 제원을 근거 장부로 모으고, 공개 라이선스 모델을 찾아 다듬거나 없으면 장면 스크립트(three.js)로 직접 만들어(어림 형상) 맞춤 검사까지 한 뒤 inspect3d용 GLB·포스터·미리보기를 남긴다. 에셋 소개 장(숨김 장·탐색 장)을 만들 때 /tuk-ppt scene이 띄운다.
 
 띄우는 법: Agent 도구(`general-purpose`). 프롬프트 첫 줄에 "`$KIT/references/agents/model-builder.md`를 읽고 그 역할로 일한다. 경로는 스킬 폴더 기준이다(`$KIT` = 스킬 폴더 절대 경로)."를 쓰고, 아래 "입력"을 붙인다.
 
@@ -13,7 +13,7 @@
 
 ## 먼저 읽기
 - 읽을 것: `references/3d.md`, `references/3d-asset-research.md` 전부, `references/3d-build.md`, `references/assets.md`·`files.md`.
-- 참고 구현: `scripts/3d/power-bank.mjs`(직접 만든 조립품·포스터·`--fit`), `references/3d-asset-research.md` ④의 다듬기 예, `examples/sumgil/web/ev-anatomy.js`(해부 장 런타임 원본).
+- 참고 구현: `scripts/3d/power-bank.mjs`(직접 만든 조립품·포스터·`--fit`), `references/3d-asset-research.md` ④의 다듬기 예, `examples/ev-anatomy/`(기준 페이지: 받은 차체 다듬기 `blender/prep_ioniq6.py`, 내부 구조 직접 만들기 `blender/build_egmp.py`, 구운 AO·조명 HDR). Blender가 있으면(`deck.mjs doctor`) 다듬기·굽기에 써도 된다 — `deck.mjs blender`, `scripts/blender/`.
 
 ## 할 일
 1. ① `research/<slug>-3d.md`에 부품 그룹 표(5~9개, 그룹마다 카드 숫자 하나·한 줄·분해 방향·초점 단계).
@@ -22,6 +22,7 @@
 4. ④ 고른 모델 다듬기: `deck/tools/3d/<slug>_prep.mjs` → `web/assets/3d/<id>.glb` + 실측 stats JSON.
 5. ⑤ 빠진 부품 직접 만들기(③에서 못 찾은 부품만, 장부 `searched` 기록): `deck/tools/3d/<slug>_build.mjs`(DIM 한곳·출처 주석, 노드 = 부품, extras {part, group}, 같은 좌표계). 모델이 하나도 없으면 전부 직접(도식).
 6. ⑥ `--fit` 맞춤 검사: 밖으로 나간 정점 수 줄 출력 + 겹친 그림 3장(`dk.render`)을 직접 열어 본다. 반복 수 = 근거 값.
+6-1. 품질 목표가 B 이상이고 Blender가 있으면 AO를 굽는다(`bake_ao` — 외피는 서로 가림까지, 분해하는 내부는 `--local`). 결과 GLB와 inspect3d `"ao": true`를 돌려준다.
 7. 미리보기(외관 3/4·분해 3/4·옆 또는 아래)와 포스터(inspect3d 첫 단계 구도, 1920×1080, 흰 바탕)를 `dk.poster`로 만든다.
 8. 만든 PNG를 직접 열어 확인한다(같은 이름으로 덮어썼으면 새 이름으로 복사해 연다).
 

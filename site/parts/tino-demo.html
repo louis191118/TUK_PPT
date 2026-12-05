@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>티노 3D 데모</title>
+<link rel="stylesheet" href="../fonts/pretendard.css">
+<script type="importmap">
+{ "imports": {
+  "three": "../deck/vendor/three/three.module.min.js",
+  "three/addons/utils/": "../deck/vendor/three/addons/",
+  "three/addons/geometries/": "../deck/vendor/three/addons/"
+} }
+</script>
+<style>
+  :root { --ink: #191F28; --sub: #6B7684; --line: #E5E8EB; --green: #1B8A4E; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font-family: Pretendard, system-ui, sans-serif; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 48px 56px; }
+  /* 창을 품은 상자. 티노가 창 모서리에 걸쳐 서므로 바깥쪽에 여백을 조금 둔다 */
+  .stage { width: 84%; }
+  .stage.right { margin-left: auto; }
+  .ctl { display: flex; gap: 20px; margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; font-size: 17px; }
+  .ctl button { all: unset; cursor: pointer; color: var(--sub); }
+  .ctl button.on { color: var(--green); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage"><div id="app"></div></div>
+  <div class="ctl" id="ctl"></div>
+</div>
+<script type="module">
+  import { mount as app, CHAPTERS } from './app.js';
+  import { mount } from './tino.js';
+  const q = new URLSearchParams(location.search);
+  const side = q.get('side') || 'left', pose = q.get('pose') || 'front', look = q.get('look') || 'hybrid';
+  const stage = document.getElementById('stage');
+  if (side === 'right') stage.classList.add('right');
+  const ctl = document.getElementById('ctl');
+  ctl.innerHTML = CHAPTERS.map((l, i) => `<button data-i="${i}">${l}</button>`).join('');
+  const btns = [...ctl.children];
+  const mark = (i) => btns.forEach((b, j) => b.classList.toggle('on', i === j));
+  const a = app(document.getElementById('app'), { speed: +(q.get('speed') || 1), onChapter: (i) => mark(i) });
+  // 창과 묶기: 창을 품은 상자(stage)에 얹고, 창 요소를 anchor 로 준다. 단계·카드·덱은 창을 읽어 스스로 반응.
+  window.tino = mount(stage, { anchor: document.getElementById('app'), pose, side, look });
+  window.appPart = a;
+</script>
+</body>
+</html>

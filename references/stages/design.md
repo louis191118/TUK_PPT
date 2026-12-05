@@ -1,6 +1,6 @@
 # 단계 `design` — 디자인 고정 — 대표 장 1장을 실제 근거로 만들어 보여 주고 테마·밀도를 승인받는다
 
-부르는 법: `/kpu-ppt design`
+부르는 법: `/tuk-ppt design`
 
 `references/design.md`·`references/viz.md`·`references/writing.md`를 따른다. CLI는 `node "$KIT/scripts/deck.mjs"`.
 

@@ -1,6 +1,6 @@
 # 단계 `check` — 검수 — 모든 장·모든 단계를 1920×1080으로 캡처하고 글자 크기·넘침·콘솔 오류·그림 없는 장·시간·출처를 검사한다
 
-부르는 법: `/kpu-ppt check`
+부르는 법: `/tuk-ppt check`
 
 CLI는 `node "$KIT/scripts/deck.mjs"`.
 

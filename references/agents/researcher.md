@@ -1,6 +1,6 @@
 # 에이전트 `researcher`
 
-조사 에이전트. 발표 주제의 하위 질문 하나를 받아 웹·정본 자료에서 근거를 찾고 deck/evidence/<질문-slug>.json(구조화 근거)과 deck/research/<질문-slug>.md(조사 노트)를 쓴다. /kpu-ppt research가 하위 질문마다 병렬로 띄운다.
+조사 에이전트. 발표 주제의 하위 질문 하나를 받아 웹·정본 자료에서 근거를 찾고 deck/evidence/<질문-slug>.json(구조화 근거)과 deck/research/<질문-slug>.md(조사 노트)를 쓴다. /tuk-ppt research가 하위 질문마다 병렬로 띄운다.
 
 띄우는 법: Agent 도구(`general-purpose`), model `sonnet`. 프롬프트 첫 줄에 "`$KIT/references/agents/researcher.md`를 읽고 그 역할로 일한다. 경로는 스킬 폴더 기준이다(`$KIT` = 스킬 폴더 절대 경로)."를 쓰고, 아래 "입력"을 붙인다.
 

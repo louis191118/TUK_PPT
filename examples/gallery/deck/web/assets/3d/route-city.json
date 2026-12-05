@@ -1,5 +1,5 @@
 {
- "_about": "도식 도시(실제 도로 아님). three.js 좌표(Y-up). KPU_PPT scripts/3d/route-city.mjs가 만든다(deck.mjs build3d). 손으로 고치지 않는다.",
+ "_about": "도식 도시(실제 도로 아님). three.js 좌표(Y-up). TUK_PPT scripts/3d/route-city.mjs가 만든다(deck.mjs build3d). 손으로 고치지 않는다.",
  "camera": {
   "position": [
    -6.817,

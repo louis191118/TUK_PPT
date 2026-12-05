@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>첫 화면 시안</title>
+<link rel="preload" href="../fonts/Pretendard-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/pretendard.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./hero.css">
+<script type="importmap">
+{ "imports": {
+  "three": "../deck/vendor/three/three.module.min.js",
+  "three/addons/utils/": "../deck/vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<header class="bar">
+  <div class="cap">
+    <a class="logo" href="#top"><i aria-hidden="true"></i>TUK_PPT</a>
+    <nav class="nav" aria-label="섹션"><a href="#examples">예시</a><a href="#use">사용법</a></nav>
+    <div class="cap-r"><a class="gh" href="https://github.com/louis191118/TUK_PPT">GitHub</a><a class="cta" href="#use">설치하기</a></div>
+  </div>
+</header>
+
+<!-- ① 메인 시안: 비주얼(.hx-art)이 화면 전체를 깔고, 글(.hx-copy)은 왼쪽에 얹는다 -->
+<section class="hx" id="top">
+  <div class="hx-art" data-hero aria-hidden="true"></div>
+  <div class="hx-copy">
+    <h1 class="hx-h is-beat"><span class="l1"><span>주제만 말하면</span></span><span class="l2"><span>발표 덱 완성</span></span></h1>
+    <div class="hx-rest">
+      <p class="hx-sub">조사부터 3D까지, Claude Code 스킬 하나가 맡아요.</p>
+      <div class="hx-get get">
+        <div class="tabs" role="tablist" aria-label="설치 방법">
+          <button role="tab" aria-selected="true" data-ps="›" data-cmd="이 저장소를 내 Claude Code 스킬로 설치해 줘: https://github.com/louis191118/TUK_PPT">앱에 부탁하기</button>
+          <button role="tab" aria-selected="false" data-ps="$" data-cmd="git clone https://github.com/louis191118/TUK_PPT.git ~/.claude/skills/tuk-ppt">터미널</button>
+        </div>
+        <div class="cmd">
+          <span class="ps" aria-hidden="true">›</span>
+          <code class="cmd-t">이 저장소를 내 Claude Code 스킬로 설치해 줘: https://github.com/louis191118/TUK_PPT</code>
+          <button class="cp" type="button">복사하기</button>
+        </div>
+      </div>
+      <div class="hx-btns">
+        <a class="btn" href="#examples">예시 보기</a>
+        <a class="btn line" href="#use">설치하기</a>
+      </div>
+    </div>
+  </div>
+</section>
+<div style="height:120vh"></div>
+
+<script type="module">
+import { mount } from './hero.js';
+const q = new URLSearchParams(location.search);
+// 헤드라인 줄 리빌을 판 박자에 맞춘다: 첫 판 착지 → 1줄, 펼치기 시작 → 2줄
+const h1 = document.querySelector('.hx-h');
+const sec = document.querySelector('.hx');
+const hero = mount(document.querySelector('[data-hero]'), { layout: q.get('v') || 'carousel', onBeat: (n) => {
+  if (n === 'land') h1.querySelector('.l1').classList.add('in');
+  if (n === 'open') h1.querySelector('.l2').classList.add('in');
+} });
+// 설치 탭(시안용 최소 동작)
+const cmdT = document.querySelector('.cmd-t'), ps = document.querySelector('.cmd .ps');
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', x === b));
+  cmdT.textContent = b.dataset.cmd; ps.textContent = b.dataset.ps;
+}));
+document.querySelector('.cp').addEventListener('click', (e) => { navigator.clipboard?.writeText(cmdT.textContent); e.target.textContent = '복사했어요'; e.target.classList.add('ok'); });
+</script>
+</body>
+</html>

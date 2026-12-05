@@ -1,0 +1,7 @@
+/* 티노 3D 해설자 (parts/tino.js) */
+/* 창과 묶을 때: el(창을 품은 상자)에 .tino-stage 가 붙고, 캔버스는 창 모서리 둘레에 절대 위치로 얹힌다 */
+.tino-stage { position: relative; }
+.tino-stage > .tino-canvas { position: absolute; z-index: 4; display: block; pointer-events: none; }
+/* 단독으로 쓸 때: 상자를 채운다. 높이가 없으면 3:4 */
+.tino3d { position: relative; aspect-ratio: 3 / 4; }
+.tino3d > .tino-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }

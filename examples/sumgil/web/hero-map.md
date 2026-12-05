@@ -1,6 +1,6 @@
 # hero-map.js — 01장 3D 도식 지도 (수원역 → 강남역, 자동차 두 경로)
 
-v8 1장 지도 장면(`slides/js/scenes/map.js`, 승인)의 모양을 KPU_PPT custom 그림 모듈로 옮긴 것. 흰 도식 도시 위에 회색(수도권제1순환고속도로 이용)과 초록(거리우선) 경로가 차례로 그려진다.
+v8 1장 지도 장면(`slides/js/scenes/map.js`, 승인)의 모양을 TUK_PPT custom 그림 모듈로 옮긴 것. 흰 도식 도시 위에 회색(수도권제1순환고속도로 이용)과 초록(거리우선) 경로가 차례로 그려진다.
 
 ## 장에 넣는 법
 
@@ -21,7 +21,7 @@ v8 1장 지도 장면(`slides/js/scenes/map.js`, 승인)의 모양을 KPU_PPT cu
 
 - `figure.body`(1632×670) 왼쪽 1100×670에 지도를 그린다. 오른쪽 532px(x 1244~1776)은 비어 있다 → 숫자 레일 자리.
 - 장 기획(`slides/<slug>.md`)의 `steps`는 2 이상. 3단계를 쓰면 지도는 2단계 모습 그대로 있다.
-- `"num"` 키는 KPU_PPT lint가 근거 장부에서 확인한다. 라벨의 km 글자는 `num()`으로만 만든다(코드에 숫자 없음).
+- `"num"` 키는 TUK_PPT lint가 근거 장부에서 확인한다. 라벨의 km 글자는 `num()`으로만 만든다(코드에 숫자 없음).
 
 ## 단계 (`section[data-step]`)
 
@@ -106,4 +106,4 @@ node _test/shot.mjs --out _test/shots --steps 0,1,2 --wait 2600 --mid 900
 node _test/shot.mjs --url "http://127.0.0.1:8771/_test/hero.html?no3d" --name png --out _test/shots --steps 0,1,2 --wait 800
 # 실제 런타임(reveal + main.js + 근거 장부)으로: node _test/make-deck.mjs → http://127.0.0.1:8771/_test/deck.html#/1
 ```
-- KPU_PPT 검수 캡처는 단계마다 기다림이 짧으면(기본 800ms) 그리는 중간을 찍는다. 이 장은 `--wait 2400` 이상으로 찍는다.
+- TUK_PPT 검수 캡처는 단계마다 기다림이 짧으면(기본 800ms) 그리는 중간을 찍는다. 이 장은 `--wait 2400` 이상으로 찍는다.

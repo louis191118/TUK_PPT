@@ -1,6 +1,6 @@
 # 에이전트 `asset-scout`
 
-에셋 조사 에이전트. 장 하나(또는 필요 하나)에 맞는 사진·지도 데이터·도식 근거·글꼴·참고 사례 후보를 2~3개 찾아 라이선스·출처·맞는 이유와 함께 deck/assets.json에 candidate로 적고 파일을 web/assets/_candidates/에 받는다. /kpu-ppt assets가 필요마다 띄운다.
+에셋 조사 에이전트. 장 하나(또는 필요 하나)에 맞는 사진·지도 데이터·도식 근거·글꼴·참고 사례 후보를 2~3개 찾아 라이선스·출처·맞는 이유와 함께 deck/assets.json에 candidate로 적고 파일을 web/assets/_candidates/에 받는다. /tuk-ppt assets가 필요마다 띄운다.
 
 띄우는 법: Agent 도구(`general-purpose`), model `sonnet`. 프롬프트 첫 줄에 "`$KIT/references/agents/asset-scout.md`를 읽고 그 역할로 일한다. 경로는 스킬 폴더 기준이다(`$KIT` = 스킬 폴더 절대 경로)."를 쓰고, 아래 "입력"을 붙인다.
 
