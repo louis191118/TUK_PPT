@@ -538,8 +538,9 @@ export function mount(el) {
   ];
   const treeEl = document.createElement('ol'); treeEl.className = 'fg-tree'; treeEl.setAttribute('aria-label', '스킬이 만드는 파일');
   treeEl.innerHTML = TREE.map(([n, , d]) => `<li style="--d:${d}"><span>${n}</span></li>`).join('');
-  el.append(treeEl);
-  const treeLis = [...treeEl.children];
+  const SHOW_TREE = false;   // 왼쪽 파일 나무는 보이지 않게(장면에 집중). 켜려면 true
+  if (SHOW_TREE) el.append(treeEl);
+  const treeLis = SHOW_TREE ? [...treeEl.children] : [];
 
   function build() {
     seed = 11;
@@ -1369,9 +1370,11 @@ export function mount(el) {
     const r = el.getBoundingClientRect(); W = Math.max(2, r.width); H = Math.max(2, r.height);
     renderer.setSize(W, H, false);
     if (post) { try { post.setSize(W, H, PR); } catch { post = null; renderer.toneMapping = THREE.NeutralToneMapping; } }
-    cam.aspect = W / H; cam.fov = W / H < 1.2 ? 44 : 34;
-    // 왼쪽 글 열(파일 나무 · 박자 글)을 비우려고 투영 중심을 오른쪽으로
-    if (W / H >= 1.2) cam.setViewOffset(W, H, -W * 0.06, H * 0.03, W, H); else cam.clearViewOffset();
+    // 화각: 16:10 기준 가로 화각을 지킨다 → 세로 · 좁은 화면에서도 차와 판이 잘리지 않는다(세로 화각은 넓어진다)
+    const a = W / H, hHalf = Math.tan(THREE.MathUtils.degToRad(34 / 2)) * (a >= 1 ? 1.6 : 1.3);   // 세로 화면은 양옆을 조금 잘라 차를 크게
+    cam.aspect = a; cam.fov = a >= 1.6 ? 34 : Math.min(78, THREE.MathUtils.radToDeg(2 * Math.atan(hHalf / a)));
+    // 왼쪽 아래 박자 글을 비우려고 투영 중심을 조금 오른쪽 · 위로
+    if (a >= 1.2) cam.setViewOffset(W, H, -W * 0.035, H * 0.03, W, H); else cam.setViewOffset(W, H, 0, H * 0.06, W, H);
     cam.updateProjectionMatrix();
   }
   const ro = new ResizeObserver(resize); ro.observe(el);

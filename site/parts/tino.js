@@ -640,6 +640,8 @@ export function mount(el, opts = {}) {
   anchor?.addEventListener('app:step', onAppStep);
 
   still();
+  // 셰이더(그림자 포함)를 미리 만들어 둔다 → 섹션에 처음 들어갈 때 멈칫하지 않게
+  try { renderer.compileAsync(scene, camera).then(() => { if (!raf) { const k = renderer.shadowMap.needsUpdate; renderer.render(scene, camera); renderer.shadowMap.needsUpdate = k; } }).catch(() => {}); } catch { /* 선택 */ }
 
   return {
     canvas,

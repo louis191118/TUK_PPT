@@ -276,6 +276,6 @@ html.fit .say { font-size: 16px; width: 250px; }
 @media (max-height: 760px) { .fg-tree { font-size: 12px; line-height: 1.6; } }
 .fg-pin::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background: radial-gradient(120% 90% at 60% 45%, transparent 60%, rgba(25,31,40,.05)); }
-/* 왼쪽 글 열(파일 나무 · 박자 글) 뒤를 흰 공기로 덮어 3D 가 글을 가리지 않게. 상자 없이 가로 그라데이션만 */
+/* 왼쪽 아래 박자 글 뒤만 흰 공기로 살짝 덮어 3D 가 글을 가리지 않게. 상자 없이 그라데이션만 */
 .fg-pin::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(90deg, rgba(255,255,255,.94) 0, rgba(255,255,255,.82) 17%, rgba(255,255,255,0) 33%); }
+  background: radial-gradient(60% 46% at 0% 100%, rgba(255,255,255,.9), rgba(255,255,255,.6) 45%, rgba(255,255,255,0) 100%); }

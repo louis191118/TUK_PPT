@@ -244,11 +244,16 @@ setChapter(0);
    three.js·티노 모듈은 첫 화면이 그려지고 한가할 때 받아 두고(실행만, WebGL 은 아직), 섹션이 한 화면 앞에 오면 붙인다 */
 let tinoMod = null;
 const getTino = () => (tinoMod ||= import('./parts/tino.js'));
-new IntersectionObserver(([e], io) => {
-  if (!e.isIntersecting) return;
-  io.disconnect();
-  getTino().then((T) => T.mount(appStage, { anchor: appHost, pose: 'front', side: 'left' })).catch(() => {});
-}, { rootMargin: '100% 0px' }).observe(appStage);
+/* 프레임 끊김 방지: WebGL 을 새로 만들거나 같은 출처 덱을 불러오는 일(한 번에 0.1~0.2초 메인 스레드를 잡는다)은
+   스크롤이 잠깐 멈췄을 때(250ms) 한다. must() 가 참이 되면(곧 화면에 보인다) 더 기다리지 않는다 */
+let lastScrollT = 0;
+addEventListener('scroll', () => { lastScrollT = performance.now(); }, { passive: true });
+function whenCalm(fn, must = () => false) { const t = () => (performance.now() - lastScrollT > 250 || must() ? fn() : setTimeout(t, 120)); t(); }
+// 티노는 화면 밖에서는 그리지 않으므로 일찍 붙여 둔다: 첫 화면이 한가할 때(스크롤이 멈춘 틈) 한 번. 그 전에 섹션에 가까워지면 그때 붙인다
+let tinoOn = false;
+const mountTino = () => { if (tinoOn) return; tinoOn = true; getTino().then((T) => T.mount(appStage, { anchor: appHost, pose: 'front', side: 'left' })).catch(() => {}); };
+const tinoSoon = () => getTino().then(() => whenCalm(mountTino, () => appStage.getBoundingClientRect().top < innerHeight * 1.6)).catch(() => {});
+new IntersectionObserver(([e], io) => { if (!e.isIntersecting) return; io.disconnect(); tinoSoon(); }, { rootMargin: '250% 0px' }).observe(appStage);
 
 /* ── 무거운 것 하나만: 3D iframe(ev · 숨길)과 ③(갤러리 덱 + 티노)은 한 번에 하나만 살아 있다 ──
    - 화면 가운데를 차지한 섹션이 주인. 가운데 주인이 없으면 앞(lead 화면 수) 안에 들어온 가장 가까운 것을 미리 불러온다
@@ -256,7 +261,7 @@ new IntersectionObserver(([e], io) => {
    - 첫 화면 등장(약 2.4초)이 끝나기 전에는 아무것도 불러오지 않는다 */
 const HEAVY = [
   { el: evSec, lead: 1.2, load: () => ev.preload(), drop: () => ev.unload(), on: false },
-  { el: moreSec, lead: 0.7, load: () => loadG(GROUPS.b), drop: () => dropG(GROUPS.b), on: false },
+  { el: moreSec, lead: 0.7, load: () => whenCalm(() => HEAVY[1].on && loadG(GROUPS.b), () => moreSec.getBoundingClientRect().top < innerHeight * 0.25), drop: () => dropG(GROUPS.b), on: false },
   { el: $('#use'), lead: 0.5, load: () => {}, drop: () => {}, on: false }, // ③ 은 스스로 보일 때만 돈다: 자리만 차지해 앞 iframe 을 비우게 한다
 ];
 let conductOn = false, conductQ = 0;
@@ -286,7 +291,7 @@ setInterval(() => { if (!conductQ && !document.hidden) conductQ = requestAnimati
 const idle = (f, t) => (window.requestIdleCallback || ((g) => setTimeout(g, 200)))(f, { timeout: t });
 addEventListener('load', () => {
   setTimeout(() => { conductOn = true; conduct(); }, 2400);
-  setTimeout(() => idle(() => getTino().catch(() => {}), 4000), 3200);
+  setTimeout(() => idle(tinoSoon, 4000), 3200);
 }, { once: true });
 
 Motion.refresh();
