@@ -121,6 +121,9 @@ html.fit { --band: calc(50svh - var(--sh) * var(--s) * .5px + 100px * var(--s));
 .reel-stage iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none;
   opacity: 0; transition: opacity .12s linear; background: #fff; }
 .reel-stage iframe.on { opacity: 1; transition: opacity .35s var(--ease); }
+/* 첫 로딩 화면 밑에서 미리 그리기(main.js): 화면 안으로 옮겨 한 번 그리게 한다. 로딩 화면이 덮고 있어 보이지 않는다 */
+.reel-stage.warm { overflow: visible; }
+.reel-stage.warm iframe { opacity: 1; transition: none; }
 .reel-bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding-top: clamp(12px, 1.8vh, 20px); min-height: 56px; align-items: start; }
 .reel-bar li { height: 3px; margin-top: 10px; border-radius: 2px; background: var(--hair); overflow: hidden; }
 .reel-bar li.g { margin-left: 14px; }
@@ -279,3 +282,17 @@ html.fit .say { font-size: 16px; width: 250px; }
 /* 왼쪽 아래 박자 글 뒤만 흰 공기로 살짝 덮어 3D 가 글을 가리지 않게. 상자 없이 그라데이션만 */
 .fg-pin::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: radial-gradient(60% 46% at 0% 100%, rgba(255,255,255,.9), rgba(255,255,255,.6) 45%, rgba(255,255,255,0) 100%); }
+
+/* ───────── 첫 로딩 화면: 무거운 3D 를 미리 만들고 들어간다(main.js) ─────────
+   흰 바탕에 로고 · 가는 막대 · 퍼센트만. 박스 없음. 다 되면 0.6초에 걷힌다 */
+html.ld-on { overflow: hidden; }
+.ld { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg);
+  opacity: 0; visibility: hidden; transition: opacity .6s var(--ease), visibility 0s .6s; }
+html.ld-on .ld { opacity: 1; visibility: visible; transition: none; }
+.ld-in { display: grid; justify-items: center; gap: 18px; }
+.ld-logo { font-size: 17px; }
+.ld-bar { position: relative; width: 168px; height: 2px; border-radius: 2px; background: var(--hair); overflow: hidden; }
+.ld-bar i { position: absolute; inset: 0; background: var(--t1); transform: scaleX(var(--ld, 0)); transform-origin: 0 50%; transition: transform .35s var(--ease); }
+.ld-txt { font-size: 13px; color: var(--t4); font-weight: 500; letter-spacing: -0.01em; }
+.ld-pct { font-weight: 600; color: var(--t2); margin-left: 4px; font-variant-numeric: tabular-nums; }
+html:not(.ld-on) .ld-in { transform: translateY(-6px); transition: transform .6s var(--ease); }

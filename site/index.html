@@ -30,6 +30,9 @@
   }
   fit(); addEventListener('resize', fit);
 })();
+/* 첫 로딩 화면: 3D 장면 · 차 · 티노를 미리 만들고 들어간다(main.js 가 걷는다). 스크립트가 실패해도 12초 뒤에는 걷힌다 */
+document.documentElement.classList.add('ld-on');
+setTimeout(function () { document.documentElement.classList.remove('ld-on'); }, 12000);
 </script>
 <script type="importmap">
 { "imports": {
@@ -40,6 +43,14 @@
 </script>
 </head>
 <body>
+
+<div class="ld" role="status" aria-live="polite" aria-label="페이지를 불러오는 중">
+  <div class="ld-in">
+    <span class="logo ld-logo"><i aria-hidden="true"></i>TUK_PPT</span>
+    <span class="ld-bar" aria-hidden="true"><i></i></span>
+    <span class="ld-txt">장면을 준비하고 있어요 <b class="ld-pct">0%</b></span>
+  </div>
+</div>
 
 <header class="bar">
   <div class="cap">

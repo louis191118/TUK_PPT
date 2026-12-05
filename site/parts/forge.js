@@ -1396,9 +1396,14 @@ export function mount(el) {
     if (Math.abs(state.target - state.p) < 1e-5) state.p = state.target;
     state.vel = lerp(state.vel, (state.p - state.prevP) / Math.max(dt, 1e-3), 0.1);
     state.mx = lerp(state.mx, state.tmx, 1 - Math.exp(-dt * 3.5)); state.my = lerp(state.my, state.tmy, 1 - Math.exp(-dt * 3.5));
+    const t0 = DBG ? performance.now() : 0;
     update(state.p, state.t);
+    const t1 = DBG ? performance.now() : 0;
     if (post) post.render(scene, cam, fx); else renderer.render(scene, cam);
+    if (DBG) { DBG.upd += t1 - t0; DBG.rnd += performance.now() - t1; DBG.n++; }
   }
+  // 측정용(?fgdebug): 프레임마다 update · render 에 쓴 시간과 그리기 호출 수를 모은다
+  const DBG = /[?&]fgdebug/.test(location.search) ? (window.__fg = { upd: 0, rnd: 0, n: 0, renderer, scene, reset() { this.upd = this.rnd = this.n = 0; } }) : null;
   const start = () => { if (!state.on) { state.on = true; last = performance.now(); raf = requestAnimationFrame(tick); } };
   const stop = () => { state.on = false; cancelAnimationFrame(raf); raf = 0; };
   const io = new IntersectionObserver(([e]) => (e.isIntersecting && !document.hidden ? start() : stop()), { rootMargin: '20% 0px' });
@@ -1416,12 +1421,13 @@ export function mount(el) {
     await warm(scene);
     el.classList.add('fg-ready');
   })();
-  const ioCar = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; ioCar.disconnect(); ready.then(loadCar).catch((err) => console.warn('forge car', err)); }, { rootMargin: '100% 0px' });
-  ioCar.observe(el);
+  // 차는 장면을 만든 뒤 바로 불러온다(페이지 첫 로딩 화면이 이것까지 기다린다 → 스크롤 중에 차를 올리느라 멈칫하지 않는다)
+  const loaded = ready.then(loadCar).catch((err) => console.warn('forge car', err));
 
   return {
     set(p) { state.target = clamp(p); if (RM) state.p = state.target; },
     get progress() { return state.p; },
-    destroy() { stop(); io.disconnect(); ioCar.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', onVis); removeEventListener('pointermove', onMove); post?.dispose(); renderer.dispose(); treeEl.remove(); cv.remove(); },
+    ready, loaded,
+    destroy() { stop(); io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', onVis); removeEventListener('pointermove', onMove); post?.dispose(); renderer.dispose(); treeEl.remove(); cv.remove(); },
   };
 }

@@ -25,12 +25,15 @@ cp.addEventListener('click', async () => {
 /* ── ① 첫 화면 비주얼 「펼쳐지는 덱」 v2 (CSS 3D). 헤드라인 두 줄은 판 박자(land·open)에 맞춰 올라온다 ── */
 const hxLines = $$('.hx-h .l1, .hx-h .l2');
 const showLines = () => hxLines.forEach((l) => l.classList.add('in'));
-try {
-  mountHero($('[data-hero]'), { onBeat: (n) => { if (n === 'land') $('.hx-h .l1').classList.add('in'); if (n === 'open') $('.hx-h .l2').classList.add('in'); } });
-} catch { showLines(); }
-// 움직임 줄이기·박자가 오지 않을 때(첫 화면 밖에서 열었거나 실패): 바로 보인다
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) showLines();
-setTimeout(showLines, 2600);
+// 첫 화면 등장(장 넘기기 · 헤드라인 박자)은 로딩 화면이 걷힐 때 시작한다(가려진 채 지나가지 않게)
+const startHero = () => {
+  try {
+    mountHero($('[data-hero]'), { onBeat: (n) => { if (n === 'land') $('.hx-h .l1').classList.add('in'); if (n === 'open') $('.hx-h .l2').classList.add('in'); } });
+  } catch { showLines(); }
+  // 움직임 줄이기·박자가 오지 않을 때(첫 화면 밖에서 열었거나 실패): 바로 보인다
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) showLines();
+  setTimeout(showLines, 2600);
+};
 // 첫 화면을 떠날 때 맨 앞 판이 섹션 경계에서 칼같이 잘리지 않게, 아래 가장자리를 스크롤만큼 흰 바탕으로 녹인다(--hx-fade, 상속 안 하는 등록 속성)
 {
   const hx = $('#top'), art = hx;
@@ -55,6 +58,7 @@ const fast = () => SCR.v > innerHeight * 3 / 1000;   // 초당 3화면 넘게 �
   const fgSec = $('#forge');
   Motion.pin(fgSec, { css: false });
   const forge = mountForge($('.fg-pin', fgSec));
+  window.__forgeLoaded = forge.loaded;
   const beats = $$('.fg-beat', fgSec), CUT = FORGE_BEATS;
   let bk = 0;
   Motion.on(fgSec, 'progress', ({ progress }) => {
@@ -142,7 +146,7 @@ for (const [g, G] of Object.entries(GROUPS)) {
     const poll = () => {
       let w, d; try { w = f.contentWindow; d = f.contentDocument; } catch { return; }
       if (blank(f)) return;
-      if (w && d && G.ready(w, d)) { try { G.init(w, d); } catch { /* 장식만 */ } G.ok = true; G.sent = null; send(false); return; }
+      if (w && d && G.ready(w, d)) { try { G.init(w, d); } catch { /* 장식만 */ } nap(w); G.ok = true; G.sent = null; send(false); return; }
       if (performance.now() - t0 < 20000) setTimeout(poll, 150);
     };
     poll();
@@ -155,6 +159,18 @@ items.forEach((it, k) => {
 });
 const bars = [...bar.children];
 new ResizeObserver(() => { const k = reel.clientWidth / 1920; Object.values(GROUPS).forEach((G) => { G.ifr.style.transform = `scale(${k})`; }); }).observe(reel);
+/* 화면 밖에서는 덱이 그리지 않게: 같은 출처 iframe 은 브라우저가 rAF 를 멈춰 주지 않는다(측정: 맨 위에서도 초당 60번).
+   판이 화면 근처에 없으면 iframe 의 rAF 콜백을 모아 두었다가, 다시 가까워지면 한꺼번에 돌려준다. 보이는 동안의 그림은 그대로 */
+let reelNear = false;
+const napQ = new Set();
+function nap(w) {
+  if (w.__nap) return; w.__nap = true;
+  const raf0 = w.requestAnimationFrame.bind(w), caf0 = w.cancelAnimationFrame.bind(w);
+  let fake = -1; const held = new Map();
+  w.requestAnimationFrame = (cb) => { if (reelNear || reel.classList.contains('warm')) return raf0(cb); const id = fake--; held.set(id, cb); napQ.add(() => { const f = held.get(id); held.delete(id); if (f) raf0(f); }); return id; };
+  w.cancelAnimationFrame = (id) => (id < 0 ? held.delete(id) : caf0(id));
+}
+new IntersectionObserver(([e]) => { reelNear = e.isIntersecting; if (reelNear) { const q = [...napQ]; napQ.clear(); q.forEach((f) => f()); } }, { rootMargin: '60% 0px' }).observe(reel);
 const loadG = (G) => { if (blank(G.ifr)) { G.ok = false; G.sent = null; G.ifr.src = G.src; } };
 const dropG = (G) => { if (!blank(G.ifr)) { G.ok = false; clearTimeout(liveT); G.ifr.classList.remove('on'); G.ifr.src = 'about:blank'; } };
 Motion.on(moreSec, 'progress', ({ progress }) => {
@@ -261,7 +277,8 @@ new IntersectionObserver(([e], io) => { if (!e.isIntersecting) return; io.discon
    - 첫 화면 등장(약 2.4초)이 끝나기 전에는 아무것도 불러오지 않는다 */
 const HEAVY = [
   { el: evSec, lead: 1.2, load: () => ev.preload(), drop: () => ev.unload(), on: false },
-  { el: moreSec, lead: 0.7, load: () => whenCalm(() => HEAVY[1].on && loadG(GROUPS.b), () => moreSec.getBoundingClientRect().top < innerHeight * 0.25), drop: () => dropG(GROUPS.b), on: false },
+  // 숨길 덱(같은 출처)은 첫 로딩 화면에서 불러 두고 비우지 않는다(keep): 다시 불러오면 메인 스레드를 0.1초 넘게 잡아 스크롤이 끊긴다. 화면 밖에서는 브라우저가 그리기를 멈춘다
+  { el: moreSec, lead: 0.7, keep: true, load: () => loadG(GROUPS.b), drop: () => dropG(GROUPS.b), on: false },
   { el: $('#use'), lead: 0.5, load: () => {}, drop: () => {}, on: false }, // ③ 은 스스로 보일 때만 돈다: 자리만 차지해 앞 iframe 을 비우게 한다
 ];
 let conductOn = false, conductQ = 0;
@@ -280,9 +297,10 @@ function conduct() {
   });
   let target = (st.find((x) => x.center) || st.filter((x) => x.dist <= x.H.lead).sort((a, b) => a.dist - b.dist)[0])?.H;
   // 사이 장면(#forge)을 보는 동안 바로 아래 ev 3D 를 미리 불러 둔다
-  if (!target) { const fr = $('#forge').getBoundingClientRect(); if (fr.top < vh && fr.bottom > 0) target = HEAVY[0]; }
-  for (const x of st) if (x.H.on && x.H !== target && !x.vis) { x.H.on = false; x.H.drop(); }
-  if (target && !target.on && !st.some((x) => x.H.on && x.H !== target)) { target.on = true; target.load(); }
+  // 첫 화면 · 사이 장면을 보는 동안(ev 가 아직 아래에 있을 때)도 ev 3D 를 살려 둔다(첫 로딩 화면에서 불러 둔 것)
+  if (!target && st[0].dist > 0 && evSec.getBoundingClientRect().top >= vh) target = HEAVY[0];
+  for (const x of st) if (x.H.on && !x.H.keep && x.H !== target && !x.vis) { x.H.on = false; x.H.drop(); }
+  if (target && !target.on && !st.some((x) => x.H.on && !x.H.keep && x.H !== target)) { target.on = true; target.load(); }
 }
 addEventListener('scroll', () => { if (!conductQ) conductQ = requestAnimationFrame(conduct); }, { passive: true });
 addEventListener('resize', () => { if (!conductQ) conductQ = requestAnimationFrame(conduct); });
@@ -295,3 +313,47 @@ addEventListener('load', () => {
 }, { once: true });
 
 Motion.refresh();
+
+/* ── 첫 로딩 화면: 무거운 것을 미리 다 만들고 들어간다 ──
+   글꼴 · 첫 장 그림 · 사이 장면(셰이더 미리 컴파일 + 차) · 티노(WebGL + 셰이더) · ev 3D 페이지(받기). 최대 9초, 넘으면 그냥 들어간다 */
+{
+  const root = document.documentElement, bar = $('.ld-bar'), pct = $('.ld-pct');
+  const first = new Image(); first.src = 'assets/hero/slides/ev-0.webp';
+  const evLoad = new Promise((res) => { const f = $('#ev iframe'); if (!f) return res(); f.addEventListener('load', res, { once: true }); setTimeout(res, 7000); });
+  HEAVY[0].on = true; ev.preload();   // ev 는 「무거운 것 하나만」의 첫 주인으로 미리 불러 둔다(멀어지면 원래대로 비워진다)
+  HEAVY[1].on = true; loadG(GROUPS.b);
+  // 숨길 덱: 다 불러오면 로딩 화면 밑(화면 안)에서 잠깐 그리게 해 셰이더 · 텍스처를 GPU 에 올려 둔다 → 처음 볼 때 멈칫하지 않게
+  const sgLoad = new Promise((res) => {
+    const t0 = performance.now(), f = GROUPS.b.ifr;
+    const k = () => {
+      if (!GROUPS.b.ok && performance.now() - t0 < 8000) return setTimeout(k, 120);
+      if (!GROUPS.b.ok) return res();
+      reel.classList.add('warm'); f.style.translate = '0 0';
+      const r = f.getBoundingClientRect(); f.style.translate = `${Math.round(-r.left)}px ${Math.round(-r.top)}px`;
+      setTimeout(() => { reel.classList.remove('warm'); f.style.translate = ''; res(); }, 900);
+    };
+    k();
+  });
+  ev.prewarm(true);
+  const jobs = [
+    [1, document.fonts.ready],
+    [1, first.decode().catch(() => {})],
+    [4, window.__forgeLoaded || Promise.resolve()],
+    [2, getTino().then(() => { mountTino(); })],
+    [2, evLoad],
+    [2, sgLoad],
+  ];
+  const total = jobs.reduce((a, [w]) => a + w, 0);
+  let done = 0, shown = 0;
+  const show = (v) => { shown = Math.max(shown, v); bar?.style.setProperty('--ld', shown.toFixed(3)); if (pct) pct.textContent = `${Math.round(shown * 100)}%`; };
+  jobs.forEach(([w, p]) => Promise.resolve(p).catch(() => {}).then(() => { done += w; show(done / total); }));
+  // 정확한 진척을 모르는 동안에도 막대가 멈춰 보이지 않게 아주 천천히 차오른다(다음 단계 직전까지만)
+  const creep = setInterval(() => show(Math.min((done + 0.9) / total, shown + 0.006)), 120);
+  let opened = false;
+  const open = () => {
+    if (opened) return; opened = true; clearInterval(creep); show(1);
+    setTimeout(() => { ev.prewarm(false); reel.classList.remove('warm'); GROUPS.b.ifr.style.translate = ''; root.classList.remove('ld-on'); startHero(); Motion.refresh(); }, 220);
+  };
+  Promise.all(jobs.map(([, p]) => Promise.resolve(p).catch(() => {}))).then(open);
+  setTimeout(open, 9000);
+}
