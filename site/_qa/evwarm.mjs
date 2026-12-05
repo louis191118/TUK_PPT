@@ -11,7 +11,7 @@ try {
   const ev = async (x) => (await send('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true })).result?.result?.value;
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await send('Page.enable'); await send('Runtime.enable');
-  await send('Page.navigate', { url: process.argv[2] }); await sleep(3000);
+  await send('Page.navigate', { url: process.argv[2] }); await sleep(7000);
   const to = (p) => ev(`(() => { const s = document.querySelector('#forge'); scrollTo({ top: s.getBoundingClientRect().top + scrollY + (s.offsetHeight - innerHeight) * ${p}, behavior: 'instant' }); })()`);
   const st = () => ev(`(() => { const e = document.querySelector('#ev'), f = e.querySelector('iframe'), r = f.getBoundingClientRect(); return JSON.stringify({ cls: e.className, src: (f.getAttribute('src') || '').slice(0, 40), rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] }); })()`);
   await to(0.4); await sleep(6000); console.log('forge 0.4 :', await st());
