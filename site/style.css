@@ -114,10 +114,13 @@ html.fit { --band: calc(50svh - var(--sh) * var(--s) * .5px + 100px * var(--s));
 .heads .hd:not(.on) { opacity: 0; translate: 0 16px; pointer-events: none; }
 .reel-stage { position: relative; aspect-ratio: 16 / 9; border-radius: clamp(14px, 1.4vw, 24px); overflow: hidden; background: #fff; box-shadow: var(--shadow-lg); }
 /* 맨 아래 정지 그림(포스터), 그 위에 준비된 덱 iframe 이 .on 으로 덮는다 */
-.reel-stage .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* 새 포스터가 위에서 0.16s 들어오고, 옛 포스터는 그 뒤에 사라진다(사이에 바탕이 비치지 않게) */
+.reel-stage .poster { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0s linear .16s; }
+.reel-stage .poster.on { z-index: 1; opacity: 1; transition: opacity .16s linear; }
+.reel-stage iframe { z-index: 2; }
 .reel-stage iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none;
-  opacity: 0; transition: opacity .4s var(--ease); background: #fff; }
-.reel-stage iframe.on { opacity: 1; }
+  opacity: 0; transition: opacity .12s linear; background: #fff; }
+.reel-stage iframe.on { opacity: 1; transition: opacity .35s var(--ease); }
 .reel-bar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding-top: clamp(12px, 1.8vh, 20px); min-height: 56px; align-items: start; }
 .reel-bar li { height: 3px; margin-top: 10px; border-radius: 2px; background: var(--hair); overflow: hidden; }
 .reel-bar li.g { margin-left: 14px; }
@@ -141,6 +144,10 @@ html.fit { --band: calc(50svh - var(--sh) * var(--s) * .5px + 100px * var(--s));
 .follow li:nth-child(2) { animation-delay: .03s; } .follow li:nth-child(3) { animation-delay: .06s; } .follow li:nth-child(4) { animation-delay: .09s; }
 .follow li:nth-child(5) { animation-delay: .12s; } .follow li:nth-child(6) { animation-delay: .15s; } .follow li:nth-child(7) { animation-delay: .18s; } .follow li:nth-child(8) { animation-delay: .21s; }
 @keyframes fl-in { from { opacity: 0; transform: translateY(6px); } }
+.follow li.fh { display: block; padding: 14px 0 6px; font-size: 16px; font-weight: 700; color: var(--t1); letter-spacing: -0.03em; }
+.follow li.fh:first-child { padding-top: 8px; }
+.follow li.fn { display: block; padding: 6px 0; font-size: 13.5px; line-height: 1.5; color: var(--t3); letter-spacing: -0.02em; }
+.follow li.fn code { font: 500 .95em var(--mono); color: var(--t2); }
 .follow .f-t { font-size: 14px; font-weight: 600; color: var(--t4); letter-spacing: -0.02em; transition: color .3s; }
 .follow .f-c { font-size: 15px; font-weight: 600; line-height: 1.45; color: var(--t2); word-break: keep-all; overflow-wrap: anywhere; transition: color .3s; }
 .follow .f-c.f-cmd { font: 500 14px/1.5 var(--mono); letter-spacing: -0.02em; }
@@ -150,6 +157,9 @@ html.fit { --band: calc(50svh - var(--sh) * var(--s) * .5px + 100px * var(--s));
 .cp2:hover { color: var(--t1); box-shadow: inset 0 0 0 1px var(--bar); }
 .cp2:focus-visible { box-shadow: inset 0 0 0 2px var(--t1); }
 .cp2.ok { background: var(--t1); color: #fff; box-shadow: none; }
+.asks { margin-top: 16px; display: grid; gap: 0; counter-reset: ask; }
+.asks li { padding: 5px 0; position: relative; font-size: 14.5px; font-weight: 600; line-height: 1.45; color: var(--t2); letter-spacing: -0.02em; border-bottom: 1px solid var(--hair); }
+.asks li.ah { font-size: 14px; color: var(--t4); }
 .follow-note { margin-top: 12px; font-size: 14px; line-height: 1.55; color: var(--t3); letter-spacing: -0.02em; }
 .follow-note span { display: block; margin-top: 4px; }
 .follow-note code { font: 500 .95em var(--mono); color: var(--t2); }
@@ -168,9 +178,9 @@ html.fit { --band: calc(50svh - var(--sh) * var(--s) * .5px + 100px * var(--s));
 /* 창은 누르지 않는다(휠은 페이지가 받는다). 창 안 「복사하기」만 parts/app.css 에서 pointer-events 를 켠다 */
 #appHost { pointer-events: none; }
 /* 말풍선: 흰 면 + 가는 선 하나 + 작은 꼬리. 창 오른쪽 위 모서리에 걸친다 */
-.say { position: absolute; z-index: 5; right: calc(var(--ah) * -.2); top: -9%; width: clamp(190px, calc(var(--ah) * .5), 300px); padding: 13px 17px; background: #fff; border-radius: 18px;
+.say { position: absolute; z-index: 5; right: calc(var(--ah) * -.14); bottom: calc(100% + 14px); width: clamp(190px, calc(var(--ah) * .5), 300px); padding: 13px 17px; background: #fff; border-radius: 18px;
   box-shadow: inset 0 0 0 1px var(--bar), 0 10px 30px -16px rgba(25,31,40,.3); font-size: clamp(14px, min(1.1vw, 2vh), 17px); font-weight: 600; line-height: 1.45; letter-spacing: -0.025em; color: var(--t1); }
-.say::after { content: ""; position: absolute; left: 62%; bottom: -7px; width: 13px; height: 13px; margin-left: -6px; background: #fff;
+.say::after { content: ""; position: absolute; left: 78%; bottom: -7px; width: 13px; height: 13px; margin-left: -6px; background: #fff;
   border-right: 1px solid var(--bar); border-bottom: 1px solid var(--bar); transform: rotate(45deg); border-bottom-right-radius: 3px; }
 .say.pop span { display: block; animation: say .7s var(--ease) both; }
 @keyframes say { from { opacity: 0; transform: translateY(8px); } }
@@ -239,3 +249,33 @@ html.fit .say { font-size: 16px; width: 250px; }
   .app-stage { position: relative; top: 0; left: 0; width: 88%; translate: none; }
   .say { position: relative; left: auto; bottom: auto; width: auto; margin-top: 24px; }
 }
+
+/* ───────── ①→② 사이 장면 「한 줄이 덱이 되기까지」 (parts/forge.js) ─────────
+   화면 전체가 3D 캔버스. 글은 왼쪽 아래에 한 박자씩 바뀐다(박스 없음) */
+.fg-pin { background: var(--bg); }
+.fg-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .8s var(--ease); }
+.fg-ready .fg-cv { opacity: 1; }
+.fg-copy { position: absolute; z-index: 2; left: var(--px); bottom: clamp(36px, 8vh, 88px); display: grid; pointer-events: none; }
+.fg-beat { grid-area: 1 / 1; align-self: end; }
+.fg-beat h2 { font-size: clamp(40px, min(5vw, 8.4vh), 88px); line-height: 1.08; letter-spacing: -0.05em; }
+.fg-beat .lead { margin-top: .5em; }
+.fg-beat h2, .fg-beat .lead { opacity: 0; translate: 0 22px; filter: blur(6px);
+  transition: opacity .45s var(--ease), translate .7s var(--ease), filter .5s var(--ease); }
+.fg-beat .lead { transition-delay: .06s; }
+.fg-beat.on h2, .fg-beat.on .lead { opacity: 1; translate: 0 0; filter: none; }
+.fg-beat.on h2 { transition-delay: .08s; } .fg-beat.on .lead { transition-delay: .16s; }
+.fg-beat.out h2, .fg-beat.out .lead { translate: 0 -18px; transition-duration: .3s; transition-delay: 0s; }
+/* 파일 나무: 스킬이 남기는 deck/ 파일이 단계마다 한 줄씩 생긴다. 박스 없이 글자 열만 */
+.fg-tree { position: absolute; z-index: 2; left: var(--px); top: calc(var(--hdr) + 12px); margin: 0; padding: 0; list-style: none;
+  font: 500 14px/1.75 var(--mono); color: var(--t4); pointer-events: none; }
+.fg-tree li { padding-left: calc(var(--d) * 18px); opacity: 0; translate: -8px 0; transition: opacity .35s var(--ease), translate .5s var(--ease), color .6s; }
+.fg-tree li:first-child { color: var(--t2); font-weight: 600; }
+.fg-tree li.on { opacity: 1; translate: 0 0; }
+.fg-tree li.new { color: var(--ac); font-weight: 600; }
+.fg-tree li.new span::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--ac); vertical-align: middle; }
+@media (max-height: 760px) { .fg-tree { font-size: 12px; line-height: 1.6; } }
+.fg-pin::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(120% 90% at 60% 45%, transparent 60%, rgba(25,31,40,.05)); }
+/* 왼쪽 글 열(파일 나무 · 박자 글) 뒤를 흰 공기로 덮어 3D 가 글을 가리지 않게. 상자 없이 가로 그라데이션만 */
+.fg-pin::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255,255,255,.94) 0, rgba(255,255,255,.82) 17%, rgba(255,255,255,0) 33%); }

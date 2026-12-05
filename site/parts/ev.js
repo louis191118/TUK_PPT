@@ -1,5 +1,7 @@
 // ev-anatomy 실제 페이지 임베드. 1920×1080 iframe을 축소하고, 단계는 postMessage(reveal.js API)로 넘긴다.
-// mount(el, opts) → { go(i), setStep(i), link(pinEl), preload(), unload(), get index, ready: Promise, destroy }
+// mount(el, opts) → { go(i, progress, hold), setStep(i), link(pinEl), preload(), unload(), cover(on, delayMs), get index, ready: Promise, destroy }
+//   빠른 스크롤: cover(true) 로 iframe 을 포스터로 덮고 go(i, p, true)(hold) 로 단계만 따라간다(명령 안 보냄).
+//   멈추면 go(i) 로 마지막 단계 하나만 보내고 cover(false, 전환 시간) → 3D 전환이 끝난 뒤 live 로 페이드
 //   opts.manual = true 면 스스로 미리 불러오지 않는다(페이지가 preload()/unload() 로 수명을 정한다: 무거운 3D 는 한 번에 하나)
 //   i = 0~8 (외관·투시·분해·배터리·구동·충전·열관리·섀시·조립) → reveal fragment f = i - 1
 //
@@ -11,11 +13,12 @@
 //    그래서 load 뒤 settle(3500ms) + 화면에 들어온 뒤 visibleFor(2500ms)를 기다린다. 그동안은 포스터가 보인다. 측정상 3D는 load 뒤 2~3초에 나타난다(다른 iframe과 겹치면 더 늦다). 그동안 들어온 단계는 마지막 것만 적용한다.
 import { css, h, esc, watch, fit } from './util.js';
 
+export const VER = '20261205c'; // ev.css 캐시 깨기용. 고치면 올린다
 export const STATES = ['외관', '투시', '분해', '배터리', '구동', '충전', '열관리', '섀시', '조립'];
 const IMG = new URL('../img/', import.meta.url).href;
 const ORIGIN = 'https://ev-anatomy-eight.vercel.app';
-/* 단계 → 캡처 번호. 있는 캡처: s0 외관, s1 투시, s2 분해, s3 배터리, s5 충전. 없는 단계는 가장 비슷한 그림 */
-const POSTER_OF = [0, 1, 2, 3, 3, 5, 5, 5, 0];
+/* 단계 → 캡처 번호. 아홉 단계 모두 실제 페이지 캡처(ev-p4·p6·p7·p8 은 2026-12-05 헤드리스로 추가) */
+const POSTER_OF = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 export const POSTERS = POSTER_OF.map((n) => `${IMG}ev-p${n}.jpg`); // ev-s*.jpg를 1600×900으로 줄인 사본
 
 /* 모듈을 불러오는 즉시 미리 연결 */
@@ -39,7 +42,7 @@ export function mount(el, opts = {}) {
     settle: 2000,          // load 뒤 3D가 붙었다고 볼 때까지(ms)
     visibleFor: 1800,      // 판이 보이기 시작한 때부터 세는 최소 시간(ms). 화면 밖 iframe은 그리기를 멈추므로
     afterSend: 1600,       // 단계를 보낸 뒤 카메라가 자리 잡을 때까지(ms)
-    loadingText: '3D 불러오는 중이에요',
+    loadingText: '3D 장면을 불러오고 있어요',
     readyText: '실제 3D예요 · 직접 스크롤해 보세요',
     timeout: 20000,
     preloadIdle: true,     // 첫 화면이 그려진 뒤 유휴 시점에 iframe 로드 시작
@@ -49,13 +52,18 @@ export function mount(el, opts = {}) {
     css: true, onChange: null,
     ...opts,
   };
-  if (o.css) css('./ev.css', import.meta.url);
+  if (o.css) css(`./ev.css?v=${VER}`, import.meta.url);
   el.classList.add('pe');
   el.innerHTML = `
     <div class="pe-stage">
-      ${[...new Set(o.posters)].map((u, k) => `<img class="pe-poster${k ? '' : ' on'}" alt="" decoding="async" ${k ? 'loading="eager"' : 'fetchpriority="high"'} src="${esc(u)}">`).join('')}
+      ${[...new Set(o.posters)].map((u, k) => `<img class="pe-poster${k ? '' : ' on'}" alt="" decoding="async" ${k ? 'loading="lazy"' : 'fetchpriority="high"'} src="${esc(u)}">`).join('')}
       <i class="pe-shine" aria-hidden="true"></i>
-      <p class="pe-pill" role="status"><span class="pe-pt">${esc(o.loadingText)}</span><b class="pe-pb"><i></i></b></p>
+      <div class="pe-loading" role="status">
+        <span class="pe-cube" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <p class="pe-lt">${esc(o.loadingText)}<b class="pe-pct">0%</b></p>
+      </div>
+      <b class="pe-pb" aria-hidden="true"><i></i></b>
+      <p class="pe-pill" aria-live="polite"><span class="pe-pt">${esc(o.readyText)}</span></p>
       <p class="pe-fail">${esc(o.failText)}</p>
     </div>
     ${o.rail ? `<div class="pe-cap">
@@ -81,8 +89,9 @@ export function mount(el, opts = {}) {
     ifr.contentWindow.postMessage(JSON.stringify({ method: 'slide', args: [0, 0, want - 1] }), '*');
   };
   /* 준비 전: 포스터 두 장을 번갈아 0.4s 교차 */
+  let covered = false, uncoverT = 0;
   const poster = () => {
-    if (ok) return;
+    if (ok && !covered) return;
     const next = byUrl.get(o.posters[Math.min(want, o.posters.length - 1)]);
     if (!next || next.classList.contains('on')) return;
     posters.forEach((im) => im.classList.toggle('on', im === next));
@@ -110,7 +119,8 @@ export function mount(el, opts = {}) {
   // 그래서 준비 = settle이 지났고 + 판이 화면에 visibleFor(ms) 이상 머문 때. 그 전까지는 포스터.
   let loaded = false, inView = false, visT = 0, visSince = 0, sentAt = 0, pillT = 0;
   /* 진행 표시: 정확한 퍼센트는 알 수 없어서 단계 기반 근사. 요청 → load → settle → 화면 유지, 구간 안에서는 지수적으로 천천히 찬다 */
-  const pill = el.querySelector('.pe-pill'), bar = el.querySelector('.pe-pb i');
+  const pill = el.querySelector('.pe-pill'), bar = el.querySelector('.pe-pb i'), pct = el.querySelector('.pe-pct');
+  let shownPct = -1;
   const PH = { idle: [0, .06, 1500], req: [.06, .35, 1800], settle: [.35, .7, 0], view: [.7, .96, 0] };
   let ph = 'idle', phT = performance.now(), raf = 0;
   const setPhase = (name, ms) => { ph = name; phT = performance.now(); if (ms != null) PH[name][2] = ms; if (!raf) raf = requestAnimationFrame(step); };
@@ -118,7 +128,9 @@ export function mount(el, opts = {}) {
     raf = 0;
     if (dead || el.classList.contains('ready')) return;
     const [a, b, dur] = PH[ph], k = 1 - Math.exp(-(performance.now() - phT) / Math.max(300, dur * 0.6));
-    bar.style.transform = `scaleX(${(a + (b - a) * Math.min(.97, k)).toFixed(3)})`;
+    const v = a + (b - a) * Math.min(.97, k);
+    bar.style.transform = `scaleX(${v.toFixed(3)})`;
+    const n = Math.round(v * 100); if (n !== shownPct) { shownPct = n; pct.textContent = `${n}%`; }
     raf = requestAnimationFrame(step);
   };
   setPhase('idle');
@@ -132,8 +144,8 @@ export function mount(el, opts = {}) {
     visT = setTimeout(() => {
       if (dead || !inView) return;
       el.classList.add('ready'); resolveReady();   // iframe 0.4s 페이드 인
-      bar.style.transform = 'scaleX(1)';
-      el.querySelector('.pe-pt').textContent = o.readyText; pill.classList.add('done');
+      bar.style.transform = 'scaleX(1)'; pct.textContent = '100%';
+      pill.classList.add('done');
       clearTimeout(pillT); pillT = setTimeout(() => pill.classList.add('gone'), 1500);
     }, wait);
   };
@@ -152,7 +164,7 @@ export function mount(el, opts = {}) {
     gen++; clearTimeout(failT); clearTimeout(visT);
     ok = false; loaded = false; sent = null;
     el.classList.remove('ready', 'fail');
-    clearTimeout(pillT); pill.classList.remove('done', 'gone'); el.querySelector('.pe-pt').textContent = o.loadingText; setPhase('idle');
+    clearTimeout(pillT); pill.classList.remove('done', 'gone'); shownPct = -1; setPhase('idle');
     ifr.src = 'about:blank';
     posters.forEach((im) => im.classList.remove('on')); poster();
   };
@@ -161,10 +173,17 @@ export function mount(el, opts = {}) {
     if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });
   }
 
-  const go = (i, progress) => {
+  /** 포스터로 덮기(on) / 걷기(off, delay ms 뒤). 덮인 동안 포스터는 지금 단계를 따른다 */
+  const cover = (on, delay = 0) => {
+    clearTimeout(uncoverT);
+    if (on) { if (!covered) { covered = true; el.classList.add('cover'); } poster(); return; }
+    if (!covered) return;
+    uncoverT = setTimeout(() => { covered = false; el.classList.remove('cover'); }, delay);
+  };
+  const go = (i, progress, hold) => {
     const n = Math.max(0, Math.min(o.names.length - 1, Math.floor(i)));
     const changed = n !== want;
-    want = n; send(); poster(); paint(progress ?? n + 1);
+    want = n; if (!hold) send(); poster(); paint(progress ?? n + 1);
     if (changed) o.onChange?.(n, o.names[n]);
   };
   const tick = () => { clearTimeout(autoT); if (!o.auto || !seen) return; autoT = setTimeout(() => { go((want + 1) % o.names.length); tick(); }, o.interval); };
@@ -176,9 +195,10 @@ export function mount(el, opts = {}) {
     root: el, iframe: ifr, ready, names: o.names,
     get index() { return want; },
     /** i: 0~8. progress(선택): 스크롤 진행 0~9 — 막대를 연속으로 채운다 */
-    go, setStep: (i) => go(i), preload, unload,
+    go, setStep: (i) => go(i), preload, unload, cover,
+    get live() { return ok; },
     /** Motion 라이브러리 [data-pin][data-steps="9"] 요소의 m:step 이벤트에 묶는다 */
     link(pinEl) { const f = (e) => go(e.detail.index); pinEl.addEventListener('m:step', f); offs.push(() => pinEl.removeEventListener('m:step', f)); },
-    destroy() { dead = true; cancelAnimationFrame(raf); clearTimeout(pillT); clearTimeout(visT); clearTimeout(failT); clearTimeout(autoT); offs.forEach((f) => f()); el.innerHTML = ''; el.classList.remove('pe', 'ready', 'fail'); },
+    destroy() { dead = true; clearTimeout(uncoverT); cancelAnimationFrame(raf); clearTimeout(pillT); clearTimeout(visT); clearTimeout(failT); clearTimeout(autoT); offs.forEach((f) => f()); el.innerHTML = ''; el.classList.remove('pe', 'ready', 'fail'); },
   };
 }

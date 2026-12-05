@@ -17,12 +17,13 @@
 <script>
 /* 화면 맞춤: 기준 무대 1440×900 을 비율 유지로 화면에 맞춘다(--s 배율, --sw·--sh 무대 크기). 세로 화면·작은 창은 기존 흐름 */
 (function () {
-  var R = document.documentElement, W = 1440, H = 900, MIN = 0.8;
+  var R = document.documentElement, W = 1440, H = 900, MINW = 1280;
   function fit() {
     var iw = innerWidth, ih = innerHeight, on = iw / ih >= 1 && iw >= 760 && ih >= 520;
     R.classList.toggle('fit', on);
     if (!on) return;
-    var s = Math.max(MIN, Math.min(iw / W, ih / H));
+    // 무대 높이는 늘 900, 폭은 1280~1440 → 어떤 비율에서도 세로로 잘리거나 좁아져 겹치지 않는다. 남는 폭·높이는 여백
+    var s = Math.min(ih / H, iw / MINW);
     R.style.setProperty('--s', s.toFixed(5));
     R.style.setProperty('--sw', Math.min(W, Math.floor(iw / s)));
     R.style.setProperty('--sh', Math.min(H, Math.floor(ih / s)));
@@ -84,8 +85,23 @@
   </div>
 </section>
 
+<!-- ①→② 사이 장면 「한 줄이 덱이 되기까지」(parts/forge.js, work/interlude.md): 화면 전체 3D, 글은 왼쪽 아래 한 박자씩 -->
+<section class="fg" id="forge" data-pin="12" aria-label="한 줄이 덱이 되기까지">
+  <div class="fg-pin" data-pin-sticky>
+    <div class="fg-copy" aria-live="polite">
+      <div class="fg-beat on"><h2>한 줄이면 됩니다.</h2><p class="lead">주제와 시간만 적으면 시작합니다.</p></div>
+      <div class="fg-beat"><h2>조사.</h2><p class="lead">웹과 문서에서 자료를 찾습니다.</p></div>
+      <div class="fg-beat"><h2>출처 확인.</h2><p class="lead">출처가 확인된 것만 근거로 남깁니다.</p></div>
+      <div class="fg-beat"><h2>기획.</h2><p class="lead">장마다 전할 말을 씁니다.</p></div>
+      <div class="fg-beat"><h2>3D 에셋.</h2><p class="lead">모은 근거로 실물을 만듭니다.</p></div>
+      <div class="fg-beat"><h2>디자인.</h2><p class="lead">비율과 격자를 잡고 글과 그림을 놓습니다.</p></div>
+      <div class="fg-beat"><h2>모션.</h2><p class="lead">움직임까지 짜서 장을 완성합니다.</p></div>
+    </div>
+  </div>
+</section>
+
 <!-- ② 예시 (a) ev-anatomy -->
-<section class="ev-sec" id="examples" data-pin="3.2" data-steps="9">
+<section class="ev-sec" id="examples" data-pin="9" data-steps="9">
   <div class="pinbox" data-pin-sticky>
     <div class="stage">
     <div class="fitw">
@@ -100,7 +116,7 @@
 </section>
 
 <!-- ② 예시 (b) 숨길 3D 장 세 장: 판 하나에서 스크롤로 6단계가 넘어간다. 단계 목록은 main.js 의 GROUPS -->
-<section class="more" id="more" data-pin="2.2" data-steps="6">
+<section class="more" id="more" data-pin="12" data-steps="6">
   <div class="pinbox" data-pin-sticky>
     <div class="stage">
     <div class="fitw">
@@ -120,7 +136,7 @@
 </section>
 
 <!-- ③ 사용법: 챕터 4개(설치 · 주제 입력 · 수정 · 배포) = 4화면. 재현 창·티노는 하나를 챕터마다 다시 쓴다. 챕터 문구는 main.js 의 USE -->
-<section class="use" id="use" data-pin="4" data-steps="4">
+<section class="use" id="use" data-pin="6" data-steps="4">
   <div class="pinbox use-pin" data-pin-sticky>
   <div class="stage use-st">
     <div class="use-l">
@@ -131,6 +147,7 @@
         <button type="button" data-goto-step="3">배포</button>
       </nav>
       <ol class="follow" aria-live="polite"></ol>
+      <ol class="asks"></ol>
       <p class="follow-note"></p>
     </div>
     <div class="use-r">

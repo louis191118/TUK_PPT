@@ -33,34 +33,22 @@ export const SCRIPT = [
   { t: 'wait', ms: 3200 },
 
   { t: 'chapter', i: 1, label: '주제 입력', mood: 1 },
-  { t: 'user', text: '/tuk-ppt init 대학 ESG 강의 팀 과제, 10분, 길찾기 탄소 비교 앱 아이디어' },
-  { t: 'ask', q: '이미 있는 기획서·보고서·데이터가 있나요?', options: ['있음(파일 경로)', '없음, 조사로 시작'], hover: [1], pick: 0 },
-  { t: 'user', text: '~/esg-발표/기획서.pdf', sm: true },
-  { t: 'tool', name: 'Read', arg: '~/esg-발표/기획서.pdf', ms: 900, copy: false },
-  { t: 'say', html: '기획서를 끝까지 읽었어요. 기획서에 있는 건 다시 묻지 않을게요.' },
-  { t: 'ask', q: '발표 시간은? 넘으면 감점인가요?', options: ['10분 엄격', '대략'], pick: 0 },
-  { t: 'say', html: '<code>deck/</code> 폴더를 만들었어요. 다음은 조사예요.' },
-  { t: 'user', text: '/tuk-ppt research', sm: true },
-  { t: 'agents', items: ['researcher', 'researcher', 'researcher', 'fact-checker'], ms: 1600 },
-  { t: 'say', html: '기획서에 없는 숫자만 찾아 출처를 붙였어요.' },
+  // 사용자는 첫 줄 하나만 쓴다. 단계 이름 없이 주제만 오면 init 으로 간다(SKILL.md 「부르면 할 일」 3)
+  { t: 'user', text: '/tuk-ppt 대학 ESG 강의 팀 과제, 10분, 길찾기 탄소 비교 앱 아이디어' },
+  { t: 'ask', q: '이미 있는 기획서·보고서·데이터가 있나요?', options: ['있음(파일 경로)', '없음, 조사로 시작'], rec: false, hover: [0], pick: 1 },
+  { t: 'ask', q: '누가 듣고, 누가 평가하나요?', options: ['강의 과제(교수·조교)', '공모전·심사위원'], pick: 0 },
+  { t: 'agents', items: ['researcher', 'researcher', 'researcher', 'fact-checker'], ms: 1400 },
+  { t: 'say', html: '조사를 마쳤어요. 다음은 이야기 짜기예요.' },
+  // 인자 없이 부르면 STATE.md 의 다음 단계를 진행할지 묻는다(SKILL.md 3). 이후 단계는 같은 방식이라 승인 카드만 보여 준다
+  { t: 'user', text: '/tuk-ppt', sm: true },
   { t: 'mood', m: 2 },
-  { t: 'user', text: '/tuk-ppt outline', sm: true },
-  { t: 'say', html: '장마다 설명 목적을 정리했어요. 이 흐름으로 갈까요?' },
-  { t: 'ask', options: ['승인', '고칠 장 지목'], pick: 0 },
-  { t: 'user', text: '/tuk-ppt assets', sm: true },
-  { t: 'ask', q: '장마다 쓸 사진·지도 후보예요.', options: ['추천 후보', '다른 후보'], hover: [1], pick: 0 },
-  { t: 'user', text: '/tuk-ppt design', sm: true },
+  { t: 'ask', q: '장마다 설명 목적을 정리했어요. 이 흐름으로 갈까요?', options: ['승인', '고칠 장 지목'], pick: 0 },
+  { t: 'ask', q: '장마다 쓸 사진·지도 후보예요. 어느 것을 쓸까요?', options: ['추천 후보', '다른 후보'], hover: [1], pick: 0 },
   { t: 'ask', q: '대표 장 1장이에요. 이 방향으로 전체를 만들까요?', options: ['승인', '색·글꼴 바꾸기'], pick: 0 },
   { t: 'mood', m: 1 },
-  { t: 'user', text: '/tuk-ppt build', sm: true },
-  { t: 'agents', items: ['slide-builder', 'slide-builder', 'slide-builder', 'scene-builder'], ms: 1500 },
-  { t: 'user', text: '/tuk-ppt check', sm: true },
-  { t: 'tool', name: 'Bash', arg: `node ${KIT}/scripts/deck.mjs capture --steps`, ms: 1300, out: '오류 0' },
-  { t: 'user', text: '미리보기 열어 줘', sm: true },
-  { t: 'tool', name: 'Bash', arg: `node ${KIT}/scripts/deck.mjs serve`, ms: 800, out: 'http://127.0.0.1:8800/' },
-  { t: 'say', html: '웹 덱은 이 주소에서 볼 수 있어요. <b>F</b>는 전체 화면, <b>S</b>는 발표자 노트예요.' },
-  { t: 'ask', q: 'PPT 파일(.pptx)로도 만들까요? 움직임은 같고, 글자는 그림이라 PPT에서 고칠 수 없어요.', options: ['만든다', '안 만든다'], pick: 0 },
-  { t: 'tool', name: 'Bash', arg: `node ${KIT}/scripts/deck.mjs pptx`, ms: 1300, out: 'deck/pptx/<제목>.pptx', copy: false },
+  { t: 'agents', items: ['slide-builder', 'slide-builder', 'slide-builder', 'scene-builder'], ms: 1300 },
+  { t: 'say', html: '다 만들고 검수했어요. 웹 덱은 <code>http://127.0.0.1:8800/</code>에서 볼 수 있어요.' },
+  { t: 'ask', q: 'PPT 파일(.pptx)로도 만들까요? 움직임은 같고, 글자는 그림이라 PPT에서 고칠 수 없어요.', options: ['만든다', '안 만든다'], rec: false, pick: 1 },
   { t: 'mood', m: 3 },
   { t: 'deck', slide: 1, url: ['127.0.0.1:8800', '/'], ms: 6000 },
 
@@ -80,6 +68,11 @@ export const SCRIPT = [
   { t: 'wait', ms: 2400 },
 
   { t: 'chapter', i: 3, label: '배포', mood: 1 },
+  // (가) PPT 파일로 받기 — stages/pptx.md: 녹화 → 조각 → 조립, deck/pptx/<제목>.pptx
+  { t: 'user', text: '/tuk-ppt pptx', sm: true },
+  { t: 'tool', name: 'Bash', arg: `node ${KIT}/scripts/deck.mjs pptx`, ms: 1800, out: '녹화 → 조각 → 조립 · deck/pptx/<제목>.pptx' },
+  { t: 'say', html: 'PPT 파일을 만들었어요. 글자는 그림이라, 고칠 때는 웹 덱을 고치고 다시 만들어요.' },
+  // (나) 웹 주소로 배포 — 스킬 밖의 Vercel CLI
   { t: 'user', text: 'deck/web 폴더를 Vercel에 배포해 줘' },
   { t: 'tool', name: 'Bash', arg: 'npx vercel whoami', ms: 900, out: '로그인 안 됨', bad: true },
   { t: 'say', html: 'Vercel에 로그인되어 있지 않아요. 로그인 창을 열게요. 가입과 로그인은 직접 해 주세요.' },
@@ -308,7 +301,7 @@ export function mount(el, opts = {}) {
     },
     async ask(s, r) {
       const card = add(`${s.q ? `<p class="pa-qh">${esc(s.q)}</p>` : ''}<ol class="pa-opts">${s.options.map((l, i) =>
-        `<li><b>${esc(l)}${i === 0 ? ` <em>${esc(o.text.recommended)}</em>` : ''}</b></li>`).join('')}<li class="own"><b>${esc(o.text.own)}</b></li></ol>`, `pa-ask${s.q ? '' : ' bare'}`);
+        `<li><b>${esc(l)}${i === 0 && s.rec !== false ? ` <em>${esc(o.text.recommended)}</em>` : ''}</b></li>`).join('')}<li class="own"><b>${esc(o.text.own)}</b></li></ol>`, `pa-ask${s.q ? '' : ' bare'}`);
       W.classList.add('asking');
       const lis = [...card.querySelectorAll('li')];
       await S(700); if (!alive(r)) return;
@@ -374,6 +367,7 @@ export function mount(el, opts = {}) {
     if (RM) return still();
     const r = ++run;
     reset();
+    B.classList.add('fade'); requestAnimationFrame(() => requestAnimationFrame(() => B.classList.remove('fade'))); // 처음 장면으로 짧게 페이드
     for (;;) {
       const c = CH[chapter];
       if (!c.needsDeck) dropDeck();
@@ -393,7 +387,13 @@ export function mount(el, opts = {}) {
     if (vis) play();
   };
 
-  if (o.autoplay) offs.push(watch(el, (v) => { const was = vis; vis = v; if (v && !was) play(); if (!v) stop(); }, 0.35));
+  // 빠르게 지나칠 때 대본이 시작·리셋을 연달아 하지 않게: 0.45초 이상 머물러야 시작한다. 벗어나면 바로 멈춘다
+  let startT = 0;
+  if (o.autoplay) offs.push(watch(el, (v) => {
+    clearTimeout(startT);
+    if (v && !vis) startT = setTimeout(() => { vis = true; play(); }, RM ? 0 : 450);
+    if (!v && vis) { vis = false; stop(); }
+  }, 0.35));
   const onVis = () => { if (document.hidden) stop(); else if (vis) play(); };
   document.addEventListener('visibilitychange', onVis);
 
@@ -401,6 +401,6 @@ export function mount(el, opts = {}) {
     root: el, chapters: CHAPTERS, show,
     get chapter() { return chapter; },
     play: () => { vis = true; play(); }, stop,
-    destroy() { stop(); offs.forEach((f) => f()); el.removeEventListener('click', onClick); document.removeEventListener('visibilitychange', onVis); el.innerHTML = ''; el.classList.remove('pa'); },
+    destroy() { clearTimeout(startT); stop(); offs.forEach((f) => f()); el.removeEventListener('click', onClick); document.removeEventListener('visibilitychange', onVis); el.innerHTML = ''; el.classList.remove('pa'); },
   };
 }

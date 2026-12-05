@@ -1,8 +1,9 @@
 // TUK_PPT 가이드 — 페이지 조립. 모션은 parts/motion.js, 부품은 parts/*.js 가 맡고 여기서는 엮기만 한다.
 import Motion from './parts/motion.js';
-import * as Ev from './parts/ev.js';
+import * as Ev from './parts/ev.js?v=20261205c';
 import * as App from './parts/app.js';
 import { mount as mountHero } from './parts/hero.js';
+import { mount as mountForge, BEATS as FORGE_BEATS } from './parts/forge.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -39,6 +40,32 @@ setTimeout(showLines, 2600);
   addEventListener('scroll', fade, { passive: true }); fade();
 }
 
+/* ── 스크롤 속도: 빠르게 넘길 때는 live 3D 에 단계 명령을 보내지 않고 포스터로 따라간다 ──
+   fast() = 최근 속도가 임계값(화면 높이의 3배/초)을 넘음. 멈춤 = 120ms 동안 스크롤 없음 → onRest 콜백들 */
+const SCR = { y: scrollY, t: performance.now(), v: 0, restT: 0, rest: [] };
+addEventListener('scroll', () => {
+  const now = performance.now(), dt = Math.max(1, now - SCR.t), v = Math.abs(scrollY - SCR.y) / dt;
+  SCR.v = SCR.v * 0.6 + v * 0.4; SCR.y = scrollY; SCR.t = now;
+  clearTimeout(SCR.restT); SCR.restT = setTimeout(() => { SCR.v = 0; SCR.rest.forEach((f) => f()); }, 120);
+}, { passive: true });
+const fast = () => SCR.v > innerHeight * 3 / 1000;   // 초당 3화면 넘게 휙 넘길 때만 포스터로 덮는다
+
+/* ── ①→② 사이 장면: pin 진행도를 3D 에 넘기고, 글 박자를 바꾼다(interlude.md 3절 구간) ── */
+{
+  const fgSec = $('#forge');
+  Motion.pin(fgSec, { css: false });
+  const forge = mountForge($('.fg-pin', fgSec));
+  const beats = $$('.fg-beat', fgSec), CUT = FORGE_BEATS;
+  let bk = 0;
+  Motion.on(fgSec, 'progress', ({ progress }) => {
+    forge.set(progress);
+    const k = CUT.filter((c) => progress >= c).length;
+    if (k === bk) return;
+    beats.forEach((b, j) => { b.classList.toggle('out', j === bk); b.classList.toggle('on', j === k); });
+    bk = k;
+  });
+}
+
 /* ── ② A. ev-anatomy: pin 진행도 0~1 → 9단계 ── */
 const evSec = $('#examples');
 // pin 두 곳은 CSS 에서 --p·--pn 을 쓰지 않는다: 매 프레임 섹션 전체에 상속 변수를 써서 하위 스타일을 다시 계산하지 않게 끈다
@@ -47,9 +74,23 @@ const ev = Ev.mount($('#ev'), {
   rail: 'names', link: '새 창에서 열기', manual: true, // 불러오기·비우기는 아래 「무거운 것 하나만」이 정한다
   loading: '3D 장면을 불러오고 있어요', failText: '3D를 불러오지 못해서 캡처로 보여 드려요.',
 });
+// 보통 속도: 단계가 바뀔 때 바로 보낸다(3D 전환이 그대로 보임). 아주 빠르게(초당 3화면 넘게): 포스터로 덮고 단계만 따라간다.
+// 멈추면 마지막 단계 하나만 보내고, 3D 전환 시간(0.9초)이 지난 뒤 live 로 페이드. 중간 단계는 재생하지 않는다
+const EV_T = 900;
+let evPn = 0, evK = -1, evStepAt = 0, evHeld = false;
 Motion.on(evSec, 'progress', ({ progress }) => {
-  const pn = Math.min(8.999, progress * 9);
-  ev.go(Math.floor(pn), pn);   // 막대를 연속으로 채우려고 ev.link 대신 진행도를 직접 넘긴다
+  const pn = evPn = Math.min(8.999, progress * 9), k = Math.floor(pn), now = performance.now();
+  if (k !== evK) {
+    const rush = fast();   // 보통 속도면 단계가 바뀌는 즉시 3D 전환을 보낸다
+    evK = k; evStepAt = now;
+    if (rush || evHeld) { evHeld = true; ev.cover(true); ev.go(k, pn, true); return; }
+  }
+  ev.go(k, pn, evHeld);   // 막대를 연속으로 채우려고 진행도를 직접 넘긴다
+});
+SCR.rest.push(() => {
+  if (!evHeld) return;
+  evHeld = false; ev.go(Math.floor(evPn), evPn);   // 마지막 목표 단계 하나만
+  ev.cover(false, ev.live ? EV_T : 0);
 });
 
 /* ── ② (b) 숨길 3D 장: 판 하나에서 pin 단계로 장을 넘긴다 (work/examples.md) ──
@@ -67,22 +108,27 @@ const GROUPS = {
 const moreSec = $('#more'), reel = $('.reel-stage'), bar = $('.reel-bar');
 const items = Object.entries(GROUPS).flatMap(([g, G]) => G.steps.map(([a, b, p]) => ({ g, arg: [a, b], poster: `${POSTER}${p}.jpg` })));
 moreSec.dataset.steps = items.length;
-const poster = Object.assign(document.createElement('img'), { className: 'poster', alt: '', src: items[0].poster });
-reel.append(poster);
-let cur = 0, sendT = 0;
+// 단계별 포스터를 모두 겹쳐 두고 미리 decode → 단계가 바뀌면 클래스만 바꿔 0.16s 교차(빠른 스크롤에도 빈 화면 없음)
+const posters = items.map((it, k) => {
+  const im = Object.assign(document.createElement('img'), { className: 'poster' + (k ? '' : ' on'), alt: '', decoding: 'async', src: it.poster });
+  im.decode?.().catch(() => {}); reel.append(im); return im;
+});
+const poster = { dataset: {} };
+let cur = 0, sendT = 0, liveT = 0, moreStepAt = 0, moreHeld = false;
 const blank = (f) => !f.getAttribute('src') || f.getAttribute('src') === 'about:blank';
+const SUMGIL_T = 800; // 덱 3D 전환이 끝날 때까지(측정 0.6~1.5초) 포스터가 덮는다
+/** now: 바로 보내고 live 유지(느린 스크롤) / 아니면: 포스터로 덮은 채 보내고 SUMGIL_T 뒤 live 로 페이드 */
 function send(now) {
-  clearTimeout(sendT);
-  const go = () => {
-    const it = items[cur], G = GROUPS[it.g];
-    Object.values(GROUPS).forEach((x) => x.ifr.classList.toggle('on', x === G && x.ok));
-    if (!G.ok) return;
-    const key = it.arg.join(',');
-    if (G.sent === key) return;
-    G.sent = key;
-    try { G.go(G.ifr.contentWindow, it.arg); } catch { /* 제어 실패: 포스터가 남는다 */ }
-  };
-  if (now) go(); else sendT = setTimeout(go, 140);
+  clearTimeout(sendT); clearTimeout(liveT);
+  const it = items[cur], G = GROUPS[it.g];
+  Object.values(GROUPS).forEach((x) => { if (x !== G || !x.ok) x.ifr.classList.remove('on'); });
+  if (!G.ok) return;
+  const key = it.arg.join(',');
+  const fresh = G.sent !== key;
+  if (fresh) { G.sent = key; try { G.go(G.ifr.contentWindow, it.arg); } catch { /* 제어 실패: 포스터가 남는다 */ } }
+  if (now && G.ifr.classList.contains('on')) return;          // 이미 live: 전환이 그대로 보인다
+  G.ifr.classList.remove('on');
+  liveT = setTimeout(() => { if (items[cur].g === it.g && G.ok) G.ifr.classList.add('on'); }, fresh ? SUMGIL_T : 0);
 }
 for (const [g, G] of Object.entries(GROUPS)) {
   const f = document.createElement('iframe');
@@ -94,7 +140,7 @@ for (const [g, G] of Object.entries(GROUPS)) {
     const poll = () => {
       let w, d; try { w = f.contentWindow; d = f.contentDocument; } catch { return; }
       if (blank(f)) return;
-      if (w && d && G.ready(w, d)) { try { G.init(w, d); } catch { /* 장식만 */ } G.ok = true; G.sent = null; send(true); return; }
+      if (w && d && G.ready(w, d)) { try { G.init(w, d); } catch { /* 장식만 */ } G.ok = true; G.sent = null; send(false); return; }
       if (performance.now() - t0 < 20000) setTimeout(poll, 150);
     };
     poll();
@@ -108,16 +154,21 @@ items.forEach((it, k) => {
 const bars = [...bar.children];
 new ResizeObserver(() => { const k = reel.clientWidth / 1920; Object.values(GROUPS).forEach((G) => { G.ifr.style.transform = `scale(${k})`; }); }).observe(reel);
 const loadG = (G) => { if (blank(G.ifr)) { G.ok = false; G.sent = null; G.ifr.src = G.src; } };
-const dropG = (G) => { if (!blank(G.ifr)) { G.ok = false; G.ifr.classList.remove('on'); G.ifr.src = 'about:blank'; } };
+const dropG = (G) => { if (!blank(G.ifr)) { G.ok = false; clearTimeout(liveT); G.ifr.classList.remove('on'); G.ifr.src = 'about:blank'; } };
 Motion.on(moreSec, 'progress', ({ progress }) => {
   const pn = Math.min(items.length - 0.001, progress * items.length), k = Math.floor(pn);
   bars.forEach((b, j) => b.style.setProperty('--f', Math.max(0, Math.min(1, pn - j)).toFixed(3)));
   if (k === cur && poster.dataset.k) return;
   cur = k; poster.dataset.k = k;
-  if (!poster.src.endsWith(items[k].poster)) poster.src = items[k].poster;
+  posters.forEach((im, j) => im.classList.toggle('on', j === k));
   $$('.heads .hd').forEach((h) => h.classList.toggle('on', h.dataset.g === items[k].g));
-  send(false);
+  // 아주 빠르게: 포스터로 덮고 명령은 멈춘 뒤 마지막 단계 하나만 / 느리게: 바로 live 로
+  const now = performance.now(), rush = fast() || moreHeld;
+  moreStepAt = now;
+  if (rush) { moreHeld = true; clearTimeout(liveT); Object.values(GROUPS).forEach((x) => x.ifr.classList.remove('on')); return; }
+  send(true);
 });
+SCR.rest.push(() => { if (moreHeld) { moreHeld = false; send(false); } });
 
 /* ── ③ 사용법: 챕터 4개(copy.md v7). 재현 창 대본은 parts/app.js 의 SCRIPT, 바깥 문구는 여기 USE ──
    - 섹션은 pin 4화면, 스크롤 단계(m:step) = 챕터. 창·티노는 하나를 챕터마다 다시 쓴다
@@ -128,25 +179,29 @@ const USE = [
     follow: [['앱에 부탁', `이 저장소를 내 Claude Code 스킬로 설치해 줘: ${REPO}`], ['터미널', `git clone ${REPO}.git ${KIT}`, 1], ['도구 확인', `node ${KIT}/scripts/deck.mjs doctor`, 1]],
     note: ['Node 22 이상과 Chrome·Chromium·Edge 중 하나만 있으면 돼요.'] },
   { h: '첫 줄 하나에서 완성된 덱까지', line: '주제랑 시간만 적어 주세요. 기획서가 있으면 먼저 읽어요.',
-    follow: [['첫 줄', '/tuk-ppt init 대학 ESG 강의 팀 과제, 10분, 길찾기 탄소 비교 앱 아이디어'], ['기획서로', '/tuk-ppt init ~/esg-발표/기획서.pdf'],
-      ['조사', '/tuk-ppt research', 1], ['이야기 승인', '/tuk-ppt outline', 1], ['에셋 고르기', '/tuk-ppt assets', 1], ['디자인 승인', '/tuk-ppt design', 1],
-      ['제작', '/tuk-ppt build', 1], ['검수', '/tuk-ppt check', 1], ['미리보기', '미리보기 열어 줘'], ['PPT 파일', '/tuk-ppt pptx', 1]],
-    note: ['단계 이름이 헷갈리면 <code>/tuk-ppt</code>만 써도 다음 단계로 이어 가요.'] },
-  { h: '고칠 장과 바꿀 점만 한 줄로', line: '고칠 곳만 말해 주세요. 그 장만 다시 만들어요.',
-    follow: [['장 하나', '/tuk-ppt 비교 장 막대를 더 굵게 고쳐 줘'], ['색·글꼴', '/tuk-ppt 강조색을 파란색으로 바꿔 줘'], ['평가받기', '/tuk-ppt review', 1], ['이어 하기', '/tuk-ppt', 1]],
-    note: ['결정과 진행 상황이 <code>deck/</code> 폴더에 남아서, 새 세션에서도 <code>/tuk-ppt</code>로 이어서 고쳐요.', 'PPT 파일은 웹 덱을 고친 뒤 <code>/tuk-ppt pptx</code>로 다시 만들어요.'] },
-  { h: '로그인부터 공개 주소까지', line: '가입과 로그인은 직접 해요. 브라우저에서 승인만 누르면 돼요.',
-    follow: [['앱에 부탁', 'deck/web 폴더를 Vercel에 배포해 줘'], ['로그인 확인', 'npx vercel whoami', 1], ['로그인', 'npx vercel login', 1], ['배포', 'npx vercel deploy deck/web --prod', 1]],
-    note: ['덱은 <code>deck/web</code> 폴더 하나로 된 웹 페이지라서, 스킬 밖의 Vercel CLI로 그대로 올려요.',
-      '계정은 vercel.com에서 직접 만들어요. GitHub 계정으로도 가입할 수 있어요.',
-      '고친 뒤에는 같은 부탁이나 배포 명령을 한 번 더 하면 돼요.',
-      '계정 없이 쓰려면 <code>deck.mjs serve</code>로 내 컴퓨터에서 발표하거나 <code>deck/web</code>을 GitHub Pages에 올려요. 파일로 나눠 줄 때는 <code>/tuk-ppt pptx</code>예요.'] },
+    // 사용자가 쓰는 것은 첫 줄과 이어 하기뿐. 나머지는 Claude 가 묻는 카드(SKILL.md 「부르면 할 일」, stages/*.md, interview.md)
+    follow: [['첫 줄', '/tuk-ppt 대학 ESG 강의 팀 과제, 10분, 길찾기 탄소 비교 앱 아이디어'], ['기획서와', '/tuk-ppt 대학 ESG 강의 팀 과제, 기획서는 ~/esg-발표/기획서.pdf'], ['이어 하기', '/tuk-ppt', 1]],
+    asks: ['기획서·보고서가 있나요?', '남은 빈 칸: 청중, 시간, 채점 기준', '장마다 설명 목적, 이 흐름으로 갈까요?', '장마다 쓸 사진·지도 고르기', '대표 장 1장, 이 방향으로 만들까요?', '웹 덱 주소, PPT 파일로도 만들까요?'],
+    note: ['조사·제작·검수는 Claude가 해요. 단계가 끝나면 다음 단계를 알려 주고, <code>/tuk-ppt</code>만 쓰면 진행할지 물어요.'] },
+  { h: '고칠 곳만 말로 부탁하기', line: '고칠 곳만 말해 주세요. 그 장만 다시 만들어요.',
+    follow: [['장 하나', '/tuk-ppt 비교 장 막대를 더 굵게 고쳐 줘'], ['색·글꼴', '/tuk-ppt 강조색을 파란색으로 바꿔 줘'], ['이어 하기', '/tuk-ppt', 1]],
+    note: ['요청에 맞는 단계를 Claude가 골라요. 결정과 진행 상황이 <code>deck/</code> 폴더에 남아서 새 세션에서도 이어서 고쳐요.', '처음 보는 눈으로 평가받으려면 <code>/tuk-ppt review</code>, PPT 파일은 고친 뒤 <code>/tuk-ppt pptx</code>로 다시 만들어요.'] },
+  // 두 갈래: (가) PPT 파일 = 스킬 기능(stages/pptx.md, SKILL.md 필요 조건) · (나) 웹 주소 = 스킬 밖의 Vercel CLI(62.0.0 help 로 확인)
+  { h: 'PPT 파일로, 웹 주소로', line: 'PPT로 받거나 주소로 올려요. 가입과 로그인은 직접 해요.',
+    follow: [['#', 'PPT 파일로 받기'],
+      ['PPT 만들기', '/tuk-ppt pptx', 1],
+      ['n', '<code>deck/pptx/&lt;제목&gt;.pptx</code>가 나와요. 클릭 단계와 움직임은 같고, 글자는 그림이라 PPT에서 고칠 수 없어요.'],
+      ['n', 'npm 패키지 3개·Python·ffmpeg가 필요해요. 없으면 명령이 알려 주고, 설치는 먼저 물어봐요.'],
+      ['#', '웹 주소로 배포'],
+      ['앱에 부탁', 'deck/web 폴더를 Vercel에 배포해 줘'], ['로그인 확인', 'npx vercel whoami', 1], ['로그인', 'npx vercel login', 1], ['배포', 'npx vercel deploy deck/web --prod', 1]],
+    note: ['웹 배포는 스킬 밖의 Vercel CLI를 그대로 써요. 계정은 vercel.com에서 직접 만들어요(GitHub 계정으로 가입 가능).',
+      '고친 뒤에는 같은 부탁을 한 번 더 해요. 계정 없이는 <code>deck.mjs serve</code>로 내 컴퓨터에서 발표하거나 GitHub Pages에 올려요.'] },
 ];
 
 const useSec = $('#use'), appStage = $('#appStage'), appHost = $('#appHost'), say = $('.say');
-const tocBtns = $$('.toc button'), followEl = $('.follow'), noteEl = $('.follow-note'), useH = $('.use-h');
+const tocBtns = $$('.toc button'), followEl = $('.follow'), noteEl = $('.follow-note'), asksEl = $('.asks'), useH = $('.use-h');
 Motion.pin(useSec, { css: false });
-const app = App.mount(appHost, { layout: 'float', width: 1000, height: 633, loop: true });
+const app = App.mount(appHost, { layout: 'float', width: 880, height: 557, loop: true }); // 기준 폭을 줄여 1440 에서 창 글자 약 13px
 
 const setSay = (txt) => {
   const s = say.querySelector('span');
@@ -163,7 +218,10 @@ function setChapter(i) {
   tocBtns.forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   useH.innerHTML = `<span>${U.h}</span>`;
   if (!first) { useH.classList.remove('sw'); void useH.offsetWidth; useH.classList.add('sw'); }
-  followEl.innerHTML = U.follow.map(([t, c, cmd]) => `<li data-copy="${escH(c)}"><span class="f-t">${t}</span><span class="f-c${cmd ? ' f-cmd' : ''}">${escH(c)}</span><button type="button" class="cp2">복사하기</button></li>`).join('');
+  // 줄 종류: ['#', 소제목] · ['n', 안내 한 줄(복사 없음)] · [이름, 복사할 입력문, 명령이면 1]
+  followEl.innerHTML = U.follow.map(([t, c, cmd]) => t === '#' ? `<li class="fh">${c}</li>` : t === 'n' ? `<li class="fn">${c}</li>`
+    : `<li data-copy="${escH(c)}"><span class="f-t">${t}</span><span class="f-c${cmd ? ' f-cmd' : ''}">${escH(c)}</span><button type="button" class="cp2">복사하기</button></li>`).join('');
+  asksEl.innerHTML = U.asks ? `<li class="ah">Claude가 묻는 것</li>${U.asks.map((a) => `<li>${a}</li>`).join('')}` : '';
   noteEl.innerHTML = U.note.map((n) => `<span>${n}</span>`).join('');
   setSay(U.line);
   app.show(i);
@@ -203,6 +261,7 @@ let conductOn = false, conductQ = 0;
 function conduct() {
   conductQ = 0;
   // 첫 화면 등장(2.4초)이 끝나기 전이라도 ② ev 판에 가까이 오면 바로 켠다(일찍 도착하면 3D 요청이 늦지 않게)
+  if (!conductOn && $('#forge').getBoundingClientRect().top < innerHeight) conductOn = true;
   if (!conductOn && evSec.getBoundingClientRect().top < innerHeight * 1.2) conductOn = true;
   if (!conductOn) return;
   const vh = innerHeight;
@@ -212,7 +271,9 @@ function conduct() {
     const dist = vis ? 0 : r.top >= vh ? (r.top - vh) / vh : -r.bottom / vh;
     return { H, vis, dist, center: r.top <= vh / 2 && r.bottom >= vh / 2 };
   });
-  const target = (st.find((x) => x.center) || st.filter((x) => x.dist <= x.H.lead).sort((a, b) => a.dist - b.dist)[0])?.H;
+  let target = (st.find((x) => x.center) || st.filter((x) => x.dist <= x.H.lead).sort((a, b) => a.dist - b.dist)[0])?.H;
+  // 사이 장면(#forge)을 보는 동안 바로 아래 ev 3D 를 미리 불러 둔다
+  if (!target) { const fr = $('#forge').getBoundingClientRect(); if (fr.top < vh && fr.bottom > 0) target = HEAVY[0]; }
   for (const x of st) if (x.H.on && x.H !== target && !x.vis) { x.H.on = false; x.H.drop(); }
   if (target && !target.on && !st.some((x) => x.H.on && x.H !== target)) { target.on = true; target.load(); }
 }

@@ -16,7 +16,7 @@
 .pa-box.fade { opacity: 0; }
 .pa-win {
   position: absolute; inset: 0;
-  display: grid; grid-template-columns: 228px minmax(0, 1fr); overflow: hidden;
+  display: grid; grid-template-columns: 196px minmax(0, 1fr); overflow: hidden;
   border-radius: 14px; background: var(--pa-bg); color: var(--pa-t1); text-align: left;
   font: 500 14px/1.55 var(--pa-f); letter-spacing: -0.012em; -webkit-font-smoothing: antialiased; word-break: keep-all;
   box-shadow: 0 0 0 1px rgba(25,31,40,.10), 0 60px 120px -50px rgba(25,31,40,.38), 0 24px 48px -28px rgba(25,31,40,.20);
@@ -71,7 +71,7 @@
 .pa-hico { margin-left: auto; color: var(--pa-t3); }
 
 .pa-scroll { flex: 1; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#0000, #000 48px); mask-image: linear-gradient(#0000, #000 48px); }
-.pa-feed { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 28px 128px 12px 28px; max-width: 900px; margin: 0 auto; }
+.pa-feed { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 24px 112px 12px 24px; max-width: 900px; margin: 0 auto; }
 .pa-m { animation: pa-in .5s var(--pa-e) both; min-width: 0; transition: opacity .6s; }
 .pa-m.old { opacity: .5; }
 @keyframes pa-in { from { opacity: 0; transform: translateY(10px); } }

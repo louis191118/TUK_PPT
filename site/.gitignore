@@ -1,0 +1,8 @@
+.vercel
+.env*
+# 검수 캡처(반복 실행 산출물)
+_qa/out/forge*/
+_qa/out/*.log
+_qa/out/clip*/
+_qa/out/fast-*
+_qa/out/prod*/

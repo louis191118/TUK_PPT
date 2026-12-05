@@ -163,26 +163,27 @@
 |---|---|---|
 | 설치 | `저장소 주소 하나로 설치` | `저장소 주소만 보내면 설치 끝이에요.` |
 | 주제 입력 | `첫 줄 하나에서 완성된 덱까지` | `주제랑 시간만 적어 주세요. 기획서가 있으면 먼저 읽어요.` |
-| 수정 | `고칠 장과 바꿀 점만 한 줄로` | `고칠 곳만 말해 주세요. 그 장만 다시 만들어요.` |
-| 배포 | `로그인부터 공개 주소까지` | `가입과 로그인은 직접 해요. 브라우저에서 승인만 누르면 돼요.` |
+| 수정 | `고칠 곳만 말로 부탁하기` | `고칠 곳만 말해 주세요. 그 장만 다시 만들어요.` |
+| 배포 | `PPT 파일로, 웹 주소로` | `PPT로 받거나 주소로 올려요. 가입과 로그인은 직접 해요.` |
 
 ### 왼쪽 목록 (이름 · 복사 대상)
 1. 설치: 앱에 부탁 `이 저장소를 내 Claude Code 스킬로 설치해 줘: https://github.com/louis191118/TUK_PPT` · 터미널 `git clone https://github.com/louis191118/TUK_PPT.git ~/.claude/skills/tuk-ppt` · 도구 확인 `node ~/.claude/skills/tuk-ppt/scripts/deck.mjs doctor`
    - 안내: `Node 22 이상과 Chrome·Chromium·Edge 중 하나만 있으면 돼요.`
-2. 주제 입력: 첫 줄 `/tuk-ppt init 대학 ESG 강의 팀 과제, 10분, 길찾기 탄소 비교 앱 아이디어` · 기획서로 `/tuk-ppt init ~/esg-발표/기획서.pdf` · 조사 `/tuk-ppt research` · 이야기 승인 `/tuk-ppt outline` · 에셋 고르기 `/tuk-ppt assets` · 디자인 승인 `/tuk-ppt design` · 제작 `/tuk-ppt build` · 검수 `/tuk-ppt check` · 미리보기 `미리보기 열어 줘` · PPT 파일 `/tuk-ppt pptx`
-   - 안내: `단계 이름이 헷갈리면 /tuk-ppt만 써도 다음 단계로 이어 가요.`
-3. 수정: 장 하나 `/tuk-ppt 비교 장 막대를 더 굵게 고쳐 줘` · 색·글꼴 `/tuk-ppt 강조색을 파란색으로 바꿔 줘` · 평가받기 `/tuk-ppt review` · 이어 하기 `/tuk-ppt`
-   - 안내: `결정과 진행 상황이 deck/ 폴더에 남아서, 새 세션에서도 /tuk-ppt로 이어서 고쳐요.` · `PPT 파일은 웹 덱을 고친 뒤 /tuk-ppt pptx로 다시 만들어요.`
-4. 배포: 앱에 부탁 `deck/web 폴더를 Vercel에 배포해 줘` · 로그인 확인 `npx vercel whoami` · 로그인 `npx vercel login` · 배포 `npx vercel deploy deck/web --prod`
-   - 안내: `덱은 deck/web 폴더 하나로 된 웹 페이지라서, 스킬 밖의 Vercel CLI로 그대로 올려요.` · `계정은 vercel.com에서 직접 만들어요. GitHub 계정으로도 가입할 수 있어요.` · `고친 뒤에는 같은 부탁이나 배포 명령을 한 번 더 하면 돼요.` · `계정 없이 쓰려면 deck.mjs serve로 내 컴퓨터에서 발표하거나 deck/web을 GitHub Pages에 올려요. 파일로 나눠 줄 때는 /tuk-ppt pptx예요.`
+2. 주제 입력 (사용자 피드백: "알아서 질문 답변으로 가지 않나? 꼭 필요한 것만"): 첫 줄 `/tuk-ppt 대학 ESG 강의 팀 과제, 10분, 길찾기 탄소 비교 앱 아이디어`(단계 이름 없이 주제만 오면 init, SKILL.md 「부르면 할 일」 3) · 기획서와 `/tuk-ppt 대학 ESG 강의 팀 과제, 기획서는 ~/esg-발표/기획서.pdf`(경로가 있으면 I4를 묻지 않음, init.md 2) · 이어 하기 `/tuk-ppt`
+   - Claude가 묻는 것(복사 없음, 글자 열과 가는 선): `기획서·보고서가 있나요?` · `남은 빈 칸: 청중, 시간, 채점 기준` · `장마다 설명 목적, 이 흐름으로 갈까요?` · `장마다 쓸 사진·지도 고르기` · `대표 장 1장, 이 방향으로 만들까요?` · `웹 덱 주소, PPT 파일로도 만들까요?`
+   - 안내: `조사·제작·검수는 Claude가 해요. 단계가 끝나면 다음 단계를 알려 주고, /tuk-ppt만 쓰면 진행할지 물어요.` (근거: 각 stages 끝 "다음은 /tuk-ppt <단계>라고 알린다", 인자 없이 부르면 STATE.md 다음 단계를 진행할지 묻는다)
+3. 수정: 장 하나 `/tuk-ppt 비교 장 막대를 더 굵게 고쳐 줘` · 색·글꼴 `/tuk-ppt 강조색을 파란색으로 바꿔 줘` · 이어 하기 `/tuk-ppt`
+   - 안내: `요청에 맞는 단계를 Claude가 골라요. 결정과 진행 상황이 deck/ 폴더에 남아서 새 세션에서도 이어서 고쳐요.` · `처음 보는 눈으로 평가받으려면 /tuk-ppt review, PPT 파일은 고친 뒤 /tuk-ppt pptx로 다시 만들어요.`
+4. 배포 (두 갈래, PPT 먼저. 사용자 질문: "배포에 ppt로 만들기 이건 없어?"): 소제목 `PPT 파일로 받기` — PPT 만들기 `/tuk-ppt pptx` · 안내 `deck/pptx/<제목>.pptx가 나와요. 클릭 단계와 움직임은 같고, 글자는 그림이라 PPT에서 고칠 수 없어요.` · `npm 패키지 3개·Python·ffmpeg가 필요해요. 없으면 명령이 알려 주고, 설치는 먼저 물어봐요.` / 소제목 `웹 주소로 배포` — 앱에 부탁 `deck/web 폴더를 Vercel에 배포해 줘` · 로그인 확인 `npx vercel whoami` · 로그인 `npx vercel login` · 배포 `npx vercel deploy deck/web --prod`
+   - 안내: `웹 배포는 스킬 밖의 Vercel CLI를 그대로 써요. 계정은 vercel.com에서 직접 만들어요(GitHub 계정으로 가입 가능).` · `고친 뒤에는 같은 부탁을 한 번 더 해요. 계정 없이는 deck.mjs serve로 내 컴퓨터에서 발표하거나 GitHub Pages에 올려요.`
 
 ### 재현 창 대본 (정본: `parts/app.js` SCRIPT)
 창 틀: `Chat` · `Cowork` · `Code`(선택), 폴더 `esg-발표`, 자리표시 `Claude에게 부탁하기`.
 
 1. 설치 — 사용자 `이 저장소를 내 Claude Code 스킬로 설치해 줘: …` → `Bash git clone …` → `Bash deck.mjs doctor`(Node · Chrome 확인) → 사이드바 `tuk-ppt` 켜짐 → Claude `설치했어요. Node와 Chrome도 확인했어요. /tuk-ppt로 시작하면 돼요.`
-2. 주제 입력 — 사용자 첫 줄 → 카드 I4 단독 `이미 있는 기획서·보고서·데이터가 있나요?`(`있음(파일 경로)` · `없음, 조사로 시작`) → 사용자 `~/esg-발표/기획서.pdf` → `Read` → Claude `기획서를 끝까지 읽었어요. 기획서에 있는 건 다시 묻지 않을게요.` → 남은 카드 I3 → Claude `deck/ 폴더를 만들었어요. 다음은 조사예요.` → `/tuk-ppt research` → Agent researcher ×3 · fact-checker → Claude `기획서에 없는 숫자만 찾아 출처를 붙였어요.` → `/tuk-ppt outline` 카드(승인) → `/tuk-ppt assets` 카드(추천 후보) → `/tuk-ppt design` 카드(승인) → `/tuk-ppt build` Agent slide-builder ×3 · scene-builder → `/tuk-ppt check` `Bash deck.mjs capture --steps`(오류 0) → `미리보기 열어 줘` `Bash deck.mjs serve`(http://127.0.0.1:8800/) → Claude `웹 덱은 이 주소에서 볼 수 있어요. F는 전체 화면, S는 발표자 노트예요.` → 카드 E1 `PPT 파일(.pptx)로도 만들까요? …`(만든다) → `Bash deck.mjs pptx`(deck/pptx/<제목>.pptx) → 브라우저 창에 예시 덱 3D 장.
+2. 주제 입력 (한 바퀴 약 35초) — 사용자 첫 줄 하나 → 카드 I4 `이미 있는 기획서·보고서·데이터가 있나요?`(추천 표시 없음, `없음, 조사로 시작` 고름) → 카드 I1 `누가 듣고, 누가 평가하나요?` → Agent researcher ×3 · fact-checker → Claude `조사를 마쳤어요. 다음은 이야기 짜기예요.` → 사용자 `/tuk-ppt` → 카드 O1 → 카드 A1 → 카드 D1 → Agent slide-builder ×3 · scene-builder → Claude `다 만들고 검수했어요. 웹 덱은 http://127.0.0.1:8800/에서 볼 수 있어요.` → 카드 E1(추천 표시 없음) → 브라우저 창에 예시 덱 3D 장. (단계마다 `/tuk-ppt`로 이어 가는 장면은 첫 번 한 번만 보여 준다)
 3. 수정 — `/tuk-ppt 비교 장 막대를 더 굵게 고쳐 줘` → Agent slide-builder compare → `Bash deck.mjs lint` → Claude `비교 장만 다시 만들었어요. 다른 장은 그대로예요.` → `/tuk-ppt 강조색을 파란색으로 바꿔 줘` → `Edit deck/web/css/theme.css --c-accent` → Claude `테마 파일 하나만 바꿨어요. 모든 장에 같이 적용돼요.` → `/tuk-ppt review` → Agent reviewer → 카드 V1(전부 반영) → Claude `반영할 장을 다시 만들게요.`
-4. 배포 — `deck/web 폴더를 Vercel에 배포해 줘` → `Bash npx vercel whoami`(로그인 안 됨) → Claude `Vercel에 로그인되어 있지 않아요. 로그인 창을 열게요. 가입과 로그인은 직접 해 주세요.` → `Bash npx vercel login`(브라우저에서 승인을 기다리는 중) + 브라우저 창 `Vercel CLI 로그인 / 가입하거나 로그인한 뒤, 이 기기의 요청을 승인해 주세요. / 승인`을 사용자가 누름 → 로그인됨 → Claude `로그인됐어요. 첫 배포 질문은 기본값으로 넘길게요.` → `Bash npx vercel deploy deck/web --prod --yes`(Production: https://프로젝트이름.vercel.app — 주소는 자리표시) → Claude `배포했어요. 고친 뒤에는 같은 부탁을 한 번 더 하면 돼요.` → 브라우저 창 `프로젝트이름.vercel.app`에 덱.
+4. 배포 — 사용자 `/tuk-ppt pptx` → `Bash deck.mjs pptx`(녹화 → 조각 → 조립 · deck/pptx/<제목>.pptx) → Claude `PPT 파일을 만들었어요. 글자는 그림이라, 고칠 때는 웹 덱을 고치고 다시 만들어요.` → `deck/web 폴더를 Vercel에 배포해 줘` → `Bash npx vercel whoami`(로그인 안 됨) → Claude `Vercel에 로그인되어 있지 않아요. 로그인 창을 열게요. 가입과 로그인은 직접 해 주세요.` → `Bash npx vercel login` + 브라우저 승인 화면을 사용자가 누름 → 로그인됨 → `Bash npx vercel deploy deck/web --prod --yes`(Production: https://프로젝트이름.vercel.app — 자리표시) → Claude `배포했어요. 고친 뒤에는 같은 부탁을 한 번 더 하면 돼요.` → 브라우저 창 `프로젝트이름.vercel.app`에 덱.
 
 ---
 
