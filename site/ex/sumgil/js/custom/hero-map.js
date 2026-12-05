@@ -9,6 +9,12 @@ import * as THREE from '../../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../../vendor/three/addons/GLTFLoader.js';
 
 const ASSET = (f) => new URL(`../../assets/render/${f}`, import.meta.url).href;
+// 같은 glb 를 장마다 따로 받지 않게: 내려받기는 한 번(주소별 약속 공유), 해석은 장마다 따로(재질·정점을 장마다 고치므로)
+const GLB = new Map();
+const loadGlb = (url) => {
+  if (!GLB.has(url)) GLB.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.arrayBuffer(); }));
+  return GLB.get(url).then((buf) => new GLTFLoader().parseAsync(buf.slice(0), url.replace(/[^/]*$/, '')));
+};
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 export const DEFAULTS = {
@@ -546,7 +552,7 @@ class HeroMap {
   // ── 3D ──
   async build3d() {
     const R = this.R;
-    const gltf = await new GLTFLoader().loadAsync(ASSET(R.glb?.file || 'city-gn.glb'));
+    const gltf = await loadGlb(ASSET(R.glb?.file || 'city-gn.glb'));
     const C = {
       bg: readColor(this.host, '--c-bg', 0xffffff),
       bar: readColor(this.host, '--c-bar', 0xd1d6db),

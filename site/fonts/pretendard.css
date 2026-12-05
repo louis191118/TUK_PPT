@@ -1,4 +1,6 @@
-/* Pretendard 1.3.9 (npm pretendard, SIL OFL 1.1 — LICENSE) · 정적 woff2 4종, 오프라인 */
+/* Pretendard 1.3.9 (npm pretendard, SIL OFL 1.1 — LICENSE) · 정적 woff2 4종, 오프라인
+   서브셋(2026-12-06): 사이트 파일에 쓰인 글자 1,116자(한글 833자) + ASCII · 호환 자모 · 자주 쓰는 기호만 남겼다(굵기당 약 760KB → 83KB).
+   글을 새로 쓰면 없는 글자는 시스템 글꼴로 보인다 → 원본(git 이력 또는 npm pretendard)으로 다시 서브셋한다: pyftsubset 원본.woff2 --text-file=글자.txt --flavor=woff2 --layout-features='*' */
 @font-face { font-family: 'Pretendard'; font-weight: 400; font-style: normal; font-display: block; src: url(./Pretendard-Regular.woff2) format('woff2'); }
 @font-face { font-family: 'Pretendard'; font-weight: 500; font-style: normal; font-display: block; src: url(./Pretendard-Medium.woff2) format('woff2'); }
 @font-face { font-family: 'Pretendard'; font-weight: 600; font-style: normal; font-display: block; src: url(./Pretendard-SemiBold.woff2) format('woff2'); }
