@@ -48,6 +48,7 @@ export default function draw(host, { cfg, num, asset, N, fmt, svg, el, text, g }
 5. 라벨을 읽으려고 눈이 그림 밖 범례로 왔다 갔다 하는가?
 6. 단계마다 새로 나타나는 것이 대본의 [→]와 맞는가?
 7. 청중 맨 뒷줄에서 가장 작은 글자를 읽을 수 있는가(24px 이상)?
+8. 상자 없이 배치만으로 글과 요소(그림·사진·화면·3D)가 나뉘어 보이는가?
 
 ## 참고 패턴 (예시, 제약 아님)
 `data-viz="<이름>"`으로 바로 쓸 수 있다. 설정과 모양은 [viz-patterns.md](viz-patterns.md), 실제 렌더는 저장소 `examples/gallery/`.

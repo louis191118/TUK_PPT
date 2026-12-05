@@ -19,7 +19,7 @@
 1. `deck/slides/<slug>.md`를 쓴다: 설명 목적 → 청중의 질문 → 근거 id → **보여야 할 관계 하나** → 형태(직접 설계한 그림을 한 줄로) → 헤드라인 → 단계 → 대본 → 예상 질문. 근거가 없으면 지어내지 말고 "근거 부족"으로 돌려준다.
 2. 그림을 설계한다(references/viz.md "설계 절차"). 이 주제만의 단위·비유·배열을 먼저 찾는다. 참고 패턴이 그대로 맞으면 써도 되지만, 기본은 `web/js/custom/<slug>.js`에 직접 그리는 것이다.
 3. `deck/web/slides/<slug>.html`을 쓴다. 숫자는 `num(id)`·`data-num`으로만, 이미지는 고른 에셋만.
-4. 확인: `deck.mjs assemble` → `deck.mjs capture --steps --only <slug>` → 캡처 PNG를 **직접 열어 본다**. references/viz.md "자기 비판" 7문항에 하나라도 아니요면 고치고 다시 찍는다. report.md의 오류(SMALL·OVERFLOW·ERROR)와 겹침은 0으로.
+4. 확인: `deck.mjs assemble` → `deck.mjs capture --steps --only <slug>` → 캡처 PNG를 **직접 열어 본다**. references/viz.md "자기 비판" 8문항에 하나라도 아니요면 고치고 다시 찍는다. report.md의 오류(SMALL·OVERFLOW·ERROR)와 겹침은 0으로.
 5. 산식·과정·비교·차별점 장이면 **서로 다른 발상의 두 안**(A/B)을 만들어 둘 다 캡처한다(질문 B1용). 같은 그림의 색만 바꾼 것은 두 안이 아니다. 기본은 더 낫다고 판단한 쪽.
 
 ## 돌려줄 것
