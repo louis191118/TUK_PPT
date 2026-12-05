@@ -872,6 +872,9 @@ export function mount(el) {
     W0.lnum = el2(textCanvas('520 km', { size: 150 }), 0.56, L0 - 0.04, 0.2);
     W0.lnumL = el2(textCanvas('1회 충전 주행거리 · 환경부 인증', { size: 56, weight: 600, color: '#6B7684' }), 0.14, L0, -0.2);
     W0.lbul = ['배터리 팩 84 kWh', '후륜 모터 239 kW', '10→80% 급속 충전 18분'].map((t, i) => el2(textCanvas('·  ' + t, { size: 60, weight: 600, color: '#4E5968' }), 0.16, L0, -0.62 - i * 0.27));
+    // 판 위에 놓인 차의 접지 그림자: 판 면에 바퀴 아래로 옅게 깔려, 차가 그림이 아니라 판 앞에 선 입체로 보이게
+    W0.carShadow = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 0.36), new THREE.MeshBasicMaterial({ map: tex(softShadow(0.5)), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+    W0.carShadow.position.set(1.5, -1.36, 0.036); W0.carShadow.renderOrder = 2; board.add(W0.carShadow);   // 판(투명 재질) 다음에 그려야 보인다
     const hd = plane(holderCanvas(), 2.3, { depth: 0, shadow: false }); hd.position.set(1.42, -0.12, 0.045); board.add(hd); setOpacity(hd, 0); W0.holder = hd;
     const tl = plane(timelineCanvas(), 0.2, { depth: 0, shadow: false }); tl.position.set(1.55, 1.62, 0.04); board.add(tl); W0.tl = tl;
     W0.keys = [0.12, 0.35, 0.58, 0.82].map((k) => {
@@ -1258,11 +1261,15 @@ export function mount(el) {
       }
       // ⑦ 장 + 모션: 판이 서고, 재생 머리가 지나가며 차가 돌고 이름표가 붙는다
       const play = seg(P, ...T.play);
-      const rotY = P < T.play[0] ? 0 : -0.55 * s5(seg(play, 0.1, 0.4)) + 0.3 * s5(seg(play, 0.55, 0.85));
+      // 다 깎이면 옆모습에서 앞 3/4 쪽으로 천천히 돌아 입체가 드러난다(약 34°). 그 뒤로는 턴테이블처럼 ±6° 천천히 오간다
+      const turn = s5(seg(P, T.scan[1] - 0.002, T.fitcar[0] + 0.01));
+      const sway = (P >= T.scan[1] && !RM ? 1 : 0) * Math.sin(time * 0.38) * 0.1 * turn;
+      const rotY = -0.6 * turn + sway + (P < T.play[0] ? 0 : -0.28 * s5(seg(play, 0.1, 0.4)) + 0.28 * s5(seg(play, 0.55, 0.85)));
       car.pivot.rotation.y = rotY;
       const fit = s5(seg(P, ...T.fitcar));
       car.pivot.scale.setScalar(lerp(1, 0.6, fit));
-      car.pivot.position.set(lerp(0, 1.42, fit), lerp(0, 0.86, fit), lerp(0, -1.08, fit));
+      car.pivot.position.set(lerp(0, 1.42, fit), lerp(0, 0.86, fit), lerp(0, -1.08, fit) + 0.36 * turn * fit);   // 돌아도 뒤꽁무니가 판에 묻히지 않게 살짝 앞으로
+      W0.carShadow.material.opacity = 0.75 * fit * sstep(seg(P, T.board[0], T.board[1]));
       if (fit > 0 && fit < 1) beam(ai.grp.position, car.pivot.position.clone().add(V(0, 0.4, 0)), Math.sin(Math.PI * fit), fit, 0.05);
       car.pivot.updateMatrixWorld(true);
       car.labels.forEach((L) => {
